@@ -16,3 +16,13 @@ For `SplitOctonion<f64>` or `Sedenion<f64>`, `a / a` reports `E0308 expected f64
 ## How to check
 
 `tests/split.rs` checks the split signature, the multiplicative indefinite norm, alternativity/Moufang over exact `i64`, zero divisors and `inv() == None` on null values. The `compile_fail` doctests on `SplitOctonion` check that `/` and `norm` are rejected.
+
+## Why the `bytemuck` impls are sound
+
+`src/pod.rs` is the only `unsafe` in the crate (`#![deny(unsafe_code)]` at the root, one `#![allow]` in that module, compiled only with the `bytemuck` feature). It declares `Pod` and `Zeroable` for `CD<T, S>` when `T` is. That holds because:
+
+- `CD<T, S>` is `#[repr(C)]` with fields `T`, `T`, `PhantomData<S>`. Two fields of one type never need padding between them (a type's size is a multiple of its alignment), and the `PhantomData` is zero-sized with alignment 1, so there is no padding anywhere.
+- Every field is itself `Pod`: `T` by the bound, `PhantomData<S>` by bytemuck's own impl (`S: Sign` is `'static`).
+- Any bit pattern is a valid `CD` when it is a valid pair of `T`, since there are no invariants on the coordinates.
+
+`tests/bytemuck.rs` checks the casts round-trip, keep the same address, and that a buffer whose length is not a multiple of the dimension is refused.
