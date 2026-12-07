@@ -165,6 +165,10 @@ impl Tree {
     /// assert_eq!(err.to_string(), "the parentheses at column 1 hold more than two items; nest them in pairs, like `((a b) c)`");
     /// ```
     pub fn parse(s: &str) -> Result<Tree, BracketError> {
+        Tree::parse_bytes(s).map_err(|e| e.in_chars(s))
+    }
+
+    fn parse_bytes(s: &str) -> Result<Tree, BracketError> {
         let mut p = Parser { s: s.as_bytes(), at: 0, tree: Tree::empty(1), leaves: 0, groups: 0 };
         p.skip_ws();
         if p.at == p.s.len() {
@@ -411,34 +415,49 @@ pub enum BracketError {
     },
     /// A `(` is never closed.
     Unclosed {
-        /// Byte offset of the `(`.
+        /// Character position, from 0, of the `(`.
         at: usize,
     },
     /// A `)` with no `(` to close.
     UnexpectedClose {
-        /// Byte offset of the `)`.
+        /// Character position, from 0, of the `)`.
         at: usize,
     },
     /// `()` with nothing inside.
     EmptyGroup {
-        /// Byte offset of the `(`.
+        /// Character position, from 0, of the `(`.
         at: usize,
     },
     /// Parentheses around a single item.
     SingleItem {
-        /// Byte offset of the `(`.
+        /// Character position, from 0, of the `(`.
         at: usize,
     },
     /// Parentheses around three or more items.
     ExtraItem {
-        /// Byte offset of the `(`.
+        /// Character position, from 0, of the `(`.
         at: usize,
     },
     /// Text left over after the bracketing ended.
     Trailing {
-        /// Byte offset where the extra text starts.
+        /// Character position, from 0, where the extra text starts.
         at: usize,
     },
+}
+
+impl BracketError {
+    fn in_chars(self, s: &str) -> Self {
+        let chars = |at: usize| s.get(..at).map_or(at, |head| head.chars().count());
+        match self {
+            BracketError::Unclosed { at } => BracketError::Unclosed { at: chars(at) },
+            BracketError::UnexpectedClose { at } => BracketError::UnexpectedClose { at: chars(at) },
+            BracketError::EmptyGroup { at } => BracketError::EmptyGroup { at: chars(at) },
+            BracketError::SingleItem { at } => BracketError::SingleItem { at: chars(at) },
+            BracketError::ExtraItem { at } => BracketError::ExtraItem { at: chars(at) },
+            BracketError::Trailing { at } => BracketError::Trailing { at: chars(at) },
+            other => other,
+        }
+    }
 }
 
 impl fmt::Display for BracketError {
@@ -464,30 +483,30 @@ impl fmt::Display for BracketError {
                 size.saturating_sub(1)
             ),
             BracketError::Unclosed { at } => {
-                write!(f, "the `(` at column {} is never closed", at + 1)
+                write!(f, "the `(` at column {} is never closed", at.saturating_add(1))
             }
             BracketError::UnexpectedClose { at } => {
-                write!(f, "unexpected `)` at column {}: there is no `(` for it to close", at + 1)
+                write!(f, "unexpected `)` at column {}: there is no `(` for it to close", at.saturating_add(1))
             }
             BracketError::EmptyGroup { at } => write!(
                 f,
                 "the parentheses at column {} are empty; each pair must hold exactly two items, like `(a b)`",
-                at + 1
+                at.saturating_add(1)
             ),
             BracketError::SingleItem { at } => write!(
                 f,
                 "the parentheses at column {} hold one item; each pair must hold exactly two items, like `(a b)`",
-                at + 1
+                at.saturating_add(1)
             ),
             BracketError::ExtraItem { at } => write!(
                 f,
                 "the parentheses at column {} hold more than two items; nest them in pairs, like `((a b) c)`",
-                at + 1
+                at.saturating_add(1)
             ),
             BracketError::Trailing { at } => write!(
                 f,
                 "unexpected text at column {} after the bracketing ended; wrap everything in one outer pair, like `((a b) c)`",
-                at + 1
+                at.saturating_add(1)
             ),
         }
     }

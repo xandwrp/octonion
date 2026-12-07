@@ -213,3 +213,13 @@ fn artin_inverse_stays_inside() {
         }
     });
 }
+
+#[test]
+fn error_columns_count_characters() {
+    assert_eq!(Tree::parse("(α β γ)").unwrap_err(), BracketError::ExtraItem { at: 0 });
+    assert_eq!(Tree::parse("((αβ γ) δ").unwrap_err(), BracketError::Unclosed { at: 0 });
+    assert_eq!(Tree::parse("(αβ γ))").unwrap_err(), BracketError::Trailing { at: 6 });
+    let err = Tree::parse("(αβ (γ))").unwrap_err();
+    assert_eq!(err, BracketError::SingleItem { at: 4 });
+    assert!(err.to_string().contains("column 5"));
+}
