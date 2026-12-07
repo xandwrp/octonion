@@ -117,3 +117,11 @@ fn zero_to_a_power_follows_the_reals() {
     assert_eq!(O::from_re(1e-320).powf(2.0), O::zero());
     assert_eq!(O::from_re(4.0).powf(0.0), O::one());
 }
+
+#[test]
+fn integer_pow_does_not_overflow_past_the_answer() {
+    assert_eq!(Octonion::<i64>::from_re(2).pow(32), Octonion::from_re(1i64 << 32));
+    assert_eq!(Octonion::<i32>::from_re(3).pow(16), Octonion::from_re(43046721i32));
+    assert_eq!(Octonion::<i8>::from_re(2).pow(6), Octonion::from_re(64i8));
+    assert_eq!(Octonion::<i64>::from_re(-1).pow(u32::MAX), Octonion::from_re(-1i64));
+}

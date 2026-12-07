@@ -148,8 +148,10 @@ pub trait Algebra:
             if n & 1 == 1 {
                 acc = acc * base;
             }
-            base = base * base;
             n >>= 1;
+            if n > 0 {
+                base = base * base;
+            }
         }
         acc
     }
