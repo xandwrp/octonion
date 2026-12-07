@@ -29,7 +29,7 @@ pub use algebra::{
 };
 pub use artin::{Span, artin};
 pub use bracket::{BracketError, Bracketing, MAX_OPERANDS, Products, Tree, Trees};
-pub use cd::{CD, Minus, Plus, Sign};
+pub use cd::{CD, Minus, Plus, Sign, complex, octonion, quaternion};
 pub use level::{
     AlternativeLevel, AssociativeLevel, Beyond, CayleyDickson, CommutativeLevel, Complexes,
     CompositionLevel, Level, Octonions, PowerAssociativeLevel, Quaternions, Reals, Sedenions,

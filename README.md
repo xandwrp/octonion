@@ -71,10 +71,11 @@ Scalars can be `f32`, `f64` or any signed integer. Integer octonions are exact, 
 
 ## What you get
 
-- **Arithmetic**: `+ - *`, scalar `*` and `/` from either side, `a / b` (that is `a * b⁻¹`) for division algebras, all the compound assignments, `Sum`, and `Product` only where the algebra is associative.
+- **Building**: `octonion(1.0, 2.0, ...)`, `quaternion(w, x, y, z)` and `complex(re, im)` infer the scalar; `Octonion::<f64>::new(...)` is `const`; `ONE`, `ZERO`, `Quaternion::I`/`J`/`K` and `Octonion::E1`..`E7` are constants; `From<f64>` gives a real value.
+- **Arithmetic**: `+ - *`, scalars mixed in from either side (`q + 1.0`, `2.0 * q`, `1.0 / q`), every operator on references too, `a / b` (that is `a * b⁻¹`) for division algebras, all the compound assignments, `Sum`, and `Product` only where the algebra is associative.
 - **Structure**: `conj`, `re`, `im`, `norm_sqr` (the norm form `a·ā`, indefinite for split types), `norm`, `normalize`, `inv`, `dot`, `cross` (the 7D cross product on octonions, the 3D one on quaternions), `commutator`, `associator`.
 - **Analysis**: `exp`, `ln`, `powf`, `pow`, `powi`. These are well defined for every power-associative algebra here, sedenions included.
-- **Coordinates**: `From<[T; 8]>` and back, `basis(n)`, `coeff(i)`, `from_fn`. The layout is `#[repr(C)]` and matches `[T; 8]`. `Default` is `1`, the identity, not zero.
+- **Coordinates**: `a[i]` and `a[i] = x`, `to_array()`, `From<[T; 8]>` and back, `basis(n)`, `from_fn`. The layout is `#[repr(C)]` and matches `[T; 8]`. `Default` is `1`, the identity, not zero.
 - **Formatting**: `Display` prints `1 + 2e₁ - e₃ - 3e₇`, `{:#}` prints `1 + 2*e1 - e3 - 3*e7`, and `Debug` prints `Octonion[1, 2, 0, -1, 0, 0, 0, -3]`. Width, fill, alignment, `+` and precision all work; terms that round to zero at the given precision are dropped.
 
 ```rust

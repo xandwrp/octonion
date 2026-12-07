@@ -1,9 +1,8 @@
 use core::iter::{Product, Sum};
-use core::ops::{AddAssign, Div, DivAssign, Mul, MulAssign, SubAssign};
+use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use crate::algebra::{Algebra, Associative, Coords, Division, rescaled};
 use crate::cd::{CD, Sign};
-use crate::scalar::Scalar;
 
 impl<T: Coords, S: Sign> AddAssign for CD<T, S> {
     #[inline]
@@ -86,14 +85,77 @@ where
     }
 }
 
+macro_rules! by_ref {
+    ($($tr:ident $m:ident $(where $b:ident)?),*) => {$(
+        impl<T: Coords, S: Sign> $tr<&CD<T, S>> for CD<T, S>
+        $(where CD<T, S>: $b)?
+        {
+            type Output = Self;
+
+            #[inline]
+            fn $m(self, rhs: &Self) -> Self {
+                $tr::$m(self, *rhs)
+            }
+        }
+
+        impl<T: Coords, S: Sign> $tr<CD<T, S>> for &CD<T, S>
+        $(where CD<T, S>: $b)?
+        {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn $m(self, rhs: CD<T, S>) -> CD<T, S> {
+                $tr::$m(*self, rhs)
+            }
+        }
+
+        impl<T: Coords, S: Sign> $tr<&CD<T, S>> for &CD<T, S>
+        $(where CD<T, S>: $b)?
+        {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn $m(self, rhs: &CD<T, S>) -> CD<T, S> {
+                $tr::$m(*self, *rhs)
+            }
+        }
+    )*};
+}
+
+by_ref!(Add add, Sub sub, Mul mul, Div div where Division);
+
+impl<T: Coords, S: Sign> Neg for &CD<T, S> {
+    type Output = CD<T, S>;
+
+    #[inline]
+    fn neg(self) -> CD<T, S> {
+        -*self
+    }
+}
+
 macro_rules! scalar_ops {
     ($($s:ty),*) => {$(
+        impl<T: Coords<Scalar = $s>, S: Sign> From<$s> for CD<T, S> {
+            #[inline]
+            fn from(s: $s) -> Self {
+                Self::from_re(s)
+            }
+        }
+
         impl<T: Coords<Scalar = $s>, S: Sign> Mul<$s> for CD<T, S> {
             type Output = Self;
 
             #[inline]
-
             fn mul(self, rhs: $s) -> Self {
+                self.scale(rhs)
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> Mul<$s> for &CD<T, S> {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn mul(self, rhs: $s) -> CD<T, S> {
                 self.scale(rhs)
             }
         }
@@ -107,10 +169,69 @@ macro_rules! scalar_ops {
             }
         }
 
+        impl<T: Coords<Scalar = $s>, S: Sign> Mul<&CD<T, S>> for $s {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn mul(self, rhs: &CD<T, S>) -> CD<T, S> {
+                rhs.scale(self)
+            }
+        }
+
         impl<T: Coords<Scalar = $s>, S: Sign> MulAssign<$s> for CD<T, S> {
             #[inline]
             fn mul_assign(&mut self, rhs: $s) {
                 *self = self.scale(rhs);
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> Add<$s> for CD<T, S> {
+            type Output = Self;
+
+            #[inline]
+            fn add(self, rhs: $s) -> Self {
+                self + Self::from_re(rhs)
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> Add<CD<T, S>> for $s {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn add(self, rhs: CD<T, S>) -> CD<T, S> {
+                <CD<T, S> as Algebra>::from_re(self) + rhs
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> Sub<$s> for CD<T, S> {
+            type Output = Self;
+
+            #[inline]
+            fn sub(self, rhs: $s) -> Self {
+                self - Self::from_re(rhs)
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> Sub<CD<T, S>> for $s {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn sub(self, rhs: CD<T, S>) -> CD<T, S> {
+                <CD<T, S> as Algebra>::from_re(self) - rhs
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> AddAssign<$s> for CD<T, S> {
+            #[inline]
+            fn add_assign(&mut self, rhs: $s) {
+                *self = *self + rhs;
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> SubAssign<$s> for CD<T, S> {
+            #[inline]
+            fn sub_assign(&mut self, rhs: $s) {
+                *self = *self - rhs;
             }
         }
     )*};
@@ -122,9 +243,29 @@ macro_rules! field_ops {
             type Output = Self;
 
             #[inline]
-
             fn div(self, rhs: $s) -> Self {
                 self.scale(1.0 / rhs)
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> Div<$s> for &CD<T, S> {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn div(self, rhs: $s) -> CD<T, S> {
+                *self / rhs
+            }
+        }
+
+        impl<T: Coords<Scalar = $s>, S: Sign> Div<CD<T, S>> for $s
+        where
+            CD<T, S>: Division,
+        {
+            type Output = CD<T, S>;
+
+            #[inline]
+            fn div(self, rhs: CD<T, S>) -> CD<T, S> {
+                CD::from_halves(T::from_re(self), T::zero()) / rhs
             }
         }
 

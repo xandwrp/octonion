@@ -6,11 +6,13 @@ use crate::level::{CayleyDickson, Reals};
 
 /// A real number type for coordinates: `f32`, `f64`, or a signed integer.
 ///
-/// Integer scalars give exact arithmetic, which is how the crate's own tests
-/// check identities like Moufang's without rounding. Overflow behaves like the
-/// integer type itself.
+/// A scalar is the one-dimensional algebra over itself, so its zero and one
+/// are [`Algebra::ZERO`] and [`Algebra::ONE`]. Integer scalars give exact
+/// arithmetic, which is how the crate's own tests check identities like
+/// Moufang's without rounding. Overflow behaves like the integer type itself.
 pub trait Scalar:
-    Copy
+    Algebra<Scalar = Self>
+    + Copy
     + PartialEq
     + Debug
     + Add<Output = Self>
@@ -18,10 +20,6 @@ pub trait Scalar:
     + Mul<Output = Self>
     + Neg<Output = Self>
 {
-    /// Zero.
-    const ZERO: Self;
-    /// One.
-    const ONE: Self;
 }
 
 /// A [`Scalar`] with exact division: `f32` and `f64`. Needed for inverses.
@@ -42,13 +40,13 @@ pub trait Field: Scalar + Div<Output = Self> {
 
 macro_rules! scalar {
     ($($t:ty => $zero:expr, $one:expr);* $(;)?) => {$(
-        impl Scalar for $t {
-            const ZERO: Self = $zero;
-            const ONE: Self = $one;
-        }
+        impl Scalar for $t {}
 
         impl Algebra for $t {
             type Scalar = $t;
+
+            const ZERO: Self = $zero;
+            const ONE: Self = $one;
 
             #[inline]
             fn from_re(s: Self::Scalar) -> Self {
@@ -90,9 +88,15 @@ macro_rules! scalar {
             }
 
             #[inline]
-            fn coeff(&self, i: usize) -> Self::Scalar {
+            fn coeff_ref(&self, i: usize) -> &Self::Scalar {
                 assert!(i == 0, "coefficient index {i} is out of range: a scalar only has index 0");
-                *self
+                self
+            }
+
+            #[inline]
+            fn coeff_mut(&mut self, i: usize) -> &mut Self::Scalar {
+                assert!(i == 0, "coefficient index {i} is out of range: a scalar only has index 0");
+                self
             }
         }
 

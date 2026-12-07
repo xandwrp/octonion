@@ -1,11 +1,12 @@
 use core::fmt::{self, Write as _};
 use core::hash::Hash;
 use core::marker::PhantomData;
-use core::ops::{Add, Mul, Neg, Sub};
+use core::ops::{Add, Index, IndexMut, Mul, Neg, Sub};
 
 use crate::algebra::{Algebra, Coords, Euclidean};
 use crate::level::{CayleyDickson, Level};
 use crate::scalar::Scalar;
+use crate::{Complex, Octonion, Quaternion};
 
 mod sealed {
     pub trait Sealed {}
@@ -55,7 +56,7 @@ impl Sign for Plus {
 /// `#[repr(C)]`, so `Octonion<f32>` has exactly the layout of `[f32; 8]`, in
 /// the coordinate order of [`Coords`]. With the `bytemuck` feature it is
 /// `Pod`, so `bytemuck::cast_slice` turns `&[Octonion<f32>]` into `&[f32]`
-/// and back without copying. Build one from halves with [`CD::new`], and
+/// and back without copying. Build one from halves with [`CD::from_halves`], and
 /// take one apart with `let CD(a, b, ..) = x`.
 ///
 /// `Default` is the multiplicative identity `1`, not zero, so a
@@ -71,18 +72,141 @@ impl Sign for Plus {
 pub struct CD<T, S = Minus>(pub T, pub T, PhantomData<S>);
 
 impl<T, S> CD<T, S> {
-    /// The pair `(a, b)`, standing for `a + b·ℓ`.
+    /// The pair `(a, b)`, standing for `a + b·ℓ`, from the two halves one
+    /// level down. For coordinates, use the `new` of the concrete type, like
+    /// [`Quaternion::new`](crate::Quaternion).
     ///
     /// ```
     /// use octonion::*;
-    /// let i = Complex::<i64>::new(0, 1);
-    /// assert_eq!(i * i, Complex::from_re(-1));
-    /// let j = SplitComplex::<i64>::new(0, 1);
-    /// assert_eq!(j * j, SplitComplex::from_re(1));
+    /// let q = Quaternion::from_halves(complex(1, 2), complex(3, 4));
+    /// assert_eq!(q, quaternion(1, 2, 3, 4));
+    /// let j = SplitComplex::<i64>::from_halves(0, 1);
+    /// assert_eq!(j * j, SplitComplex::<i64>::ONE);
     /// ```
     #[must_use]
-    pub const fn new(a: T, b: T) -> Self {
+    pub const fn from_halves(a: T, b: T) -> Self {
         CD(a, b, PhantomData)
+    }
+}
+
+impl<T: Scalar + Coords<Scalar = T>, A: Sign> CD<T, A> {
+    /// The imaginary unit `i`, or `j` with `j² = +1` for split-complex numbers.
+    /// Name the scalar, as in `Complex::<f64>::I`: quaternions have an `I` too.
+    pub const I: Self = CD::from_halves(T::ZERO, T::ONE);
+
+    /// `re + im·i`.
+    ///
+    /// Name the scalar, as in `Complex::<f64>::new`: with it left out, Rust cannot
+    /// rule out a bigger algebra over a complex scalar, and reports several
+    /// `new` candidates. The free function [`complex`] infers the scalar instead.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// const Z: Complex<f64> = Complex::<f64>::new(3.0, 4.0);
+    /// assert_eq!(Z.norm_sqr(), 25.0);
+    /// type C = Complex<i64>;
+    /// assert_eq!(C::I * C::I, -C::ONE);
+    /// ```
+    #[must_use]
+    pub const fn new(re: T, im: T) -> Self {
+        CD::from_halves(re, im)
+    }
+
+    /// The coordinates `[re, im]`.
+    #[must_use]
+    pub fn to_array(self) -> [T; 2] {
+        self.into()
+    }
+}
+
+impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign> CD<CD<T, A>, B> {
+    /// `i`, the unit `e₁`.
+    pub const I: Self = CD::from_halves(CD::<T, A>::I, <CD<T, A> as Algebra>::ZERO);
+    /// `j`, the unit `e₂`.
+    pub const J: Self = CD::from_halves(<CD<T, A> as Algebra>::ZERO, <CD<T, A> as Algebra>::ONE);
+    /// `k`, the unit `e₃`, with `i * j == k`.
+    pub const K: Self = CD::from_halves(<CD<T, A> as Algebra>::ZERO, CD::<T, A>::I);
+
+    /// `w + x·i + y·j + z·k`.
+    ///
+    /// Name the scalar, as in `Quaternion::<f64>::new`: with it left out, Rust cannot
+    /// rule out a bigger algebra over a complex scalar, and reports several
+    /// `new` candidates. The free function [`quaternion`] infers the scalar instead.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// const Q: Quaternion<f64> = Quaternion::<f64>::new(1.0, 2.0, 3.0, 4.0);
+    /// assert_eq!(Q.to_array(), [1.0, 2.0, 3.0, 4.0]);
+    /// type Q64 = Quaternion<i64>;
+    /// assert_eq!(Q64::I * Q64::J, Q64::K);
+    /// assert_eq!(Q64::J * Q64::I, -Q64::K);
+    /// ```
+    #[must_use]
+    pub const fn new(w: T, x: T, y: T, z: T) -> Self {
+        CD::from_halves(CD::from_halves(w, x), CD::from_halves(y, z))
+    }
+
+    /// The coordinates `[w, x, y, z]`.
+    #[must_use]
+    pub fn to_array(self) -> [T; 4] {
+        self.into()
+    }
+}
+
+impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign, C: Sign> CD<CD<CD<T, A>, B>, C> {
+    /// The unit `e₁`.
+    pub const E1: Self = CD::from_halves(CD::<CD<T, A>, B>::I, <CD<CD<T, A>, B> as Algebra>::ZERO);
+    /// The unit `e₂`.
+    pub const E2: Self = CD::from_halves(CD::<CD<T, A>, B>::J, <CD<CD<T, A>, B> as Algebra>::ZERO);
+    /// The unit `e₃`.
+    pub const E3: Self = CD::from_halves(CD::<CD<T, A>, B>::K, <CD<CD<T, A>, B> as Algebra>::ZERO);
+    /// The unit `e₄`, the one the last doubling adds.
+    pub const E4: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, <CD<CD<T, A>, B> as Algebra>::ONE);
+    /// The unit `e₅`.
+    pub const E5: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, CD::<CD<T, A>, B>::I);
+    /// The unit `e₆`.
+    pub const E6: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, CD::<CD<T, A>, B>::J);
+    /// The unit `e₇`.
+    pub const E7: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, CD::<CD<T, A>, B>::K);
+
+    /// `a0 + a1·e₁ + ... + a7·e₇`.
+    ///
+    /// Name the scalar, as in `Octonion::<f64>::new`: with it left out, Rust cannot
+    /// rule out a bigger algebra over a complex scalar, and reports several
+    /// `new` candidates. The free function [`octonion`] infers the scalar instead.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// type O = Octonion<i64>;
+    /// const A: O = O::new(1, 2, 0, 0, 0, 0, 0, 3);
+    /// assert_eq!(A, O::ONE + O::E1 * 2 + O::E7 * 3);
+    /// assert_eq!(O::E1 * O::E2, O::E3);
+    /// assert_eq!(O::E4 * O::E4, -O::ONE);
+    /// ```
+    #[must_use]
+    #[allow(clippy::too_many_arguments)]
+    pub const fn new(a0: T, a1: T, a2: T, a3: T, a4: T, a5: T, a6: T, a7: T) -> Self {
+        CD::from_halves(
+            CD::from_halves(CD::from_halves(a0, a1), CD::from_halves(a2, a3)),
+            CD::from_halves(CD::from_halves(a4, a5), CD::from_halves(a6, a7)),
+        )
+    }
+
+    /// The coordinates `[a0, ..., a7]`.
+    #[must_use]
+    pub fn to_array(self) -> [T; 8] {
+        self.into()
+    }
+}
+
+impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign, C: Sign, D: Sign>
+    CD<CD<CD<CD<T, A>, B>, C>, D>
+{
+
+    /// The 16 coordinates.
+    #[must_use]
+    pub fn to_array(self) -> [T; 16] {
+        self.into()
     }
 }
 
@@ -124,11 +248,13 @@ impl<T: Coords, S: Sign> fmt::Debug for CD<T, S> {
 impl<T: Coords, S: Sign> Algebra for CD<T, S> {
     type Scalar = T::Scalar;
 
+    const ZERO: Self = CD::from_halves(T::ZERO, T::ZERO);
+    const ONE: Self = CD::from_halves(T::ONE, T::ZERO);
     const SPLIT: bool = T::SPLIT || S::SPLIT;
 
     #[inline]
     fn from_re(s: Self::Scalar) -> Self {
-        CD::new(T::from_re(s), T::zero())
+        CD::from_halves(T::from_re(s), T::zero())
     }
 
     #[inline]
@@ -138,12 +264,12 @@ impl<T: Coords, S: Sign> Algebra for CD<T, S> {
 
     #[inline]
     fn conj(self) -> Self {
-        CD::new(self.0.conj(), -self.1)
+        CD::from_halves(self.0.conj(), -self.1)
     }
 
     #[inline]
     fn im(self) -> Self {
-        CD::new(self.0.im(), self.1)
+        CD::from_halves(self.0.im(), self.1)
     }
 
     #[inline]
@@ -159,7 +285,7 @@ impl<T: Coords, S: Sign> Algebra for CD<T, S> {
 
     #[inline]
     fn scale(self, s: Self::Scalar) -> Self {
-        CD::new(self.0.scale(s), self.1.scale(s))
+        CD::from_halves(self.0.scale(s), self.1.scale(s))
     }
 }
 
@@ -172,21 +298,49 @@ impl<T: Coords, S: Sign> Coords for CD<T, S> {
     fn from_fn(mut f: impl FnMut(usize) -> Self::Scalar) -> Self {
         let a = T::from_fn(&mut f);
         let b = T::from_fn(|i| f(i + T::DIM));
-        CD::new(a, b)
+        CD::from_halves(a, b)
     }
 
     #[inline]
-    fn coeff(&self, i: usize) -> Self::Scalar {
-        assert!(
-            i < Self::DIM,
-            "coefficient index {i} is out of range: this algebra has indices 0 to {}",
-            Self::DIM - 1
-        );
+    fn coeff_ref(&self, i: usize) -> &Self::Scalar {
+        check(i, Self::DIM);
         if i < T::DIM {
-            self.0.coeff(i)
+            self.0.coeff_ref(i)
         } else {
-            self.1.coeff(i - T::DIM)
+            self.1.coeff_ref(i - T::DIM)
         }
+    }
+
+    #[inline]
+    fn coeff_mut(&mut self, i: usize) -> &mut Self::Scalar {
+        check(i, Self::DIM);
+        if i < T::DIM {
+            self.0.coeff_mut(i)
+        } else {
+            self.1.coeff_mut(i - T::DIM)
+        }
+    }
+}
+
+#[inline]
+#[track_caller]
+fn check(i: usize, dim: usize) {
+    assert!(i < dim, "coefficient index {i} is out of range: this algebra has indices 0 to {}", dim - 1);
+}
+
+impl<T: Coords, S: Sign> Index<usize> for CD<T, S> {
+    type Output = T::Scalar;
+
+    #[inline]
+    fn index(&self, i: usize) -> &T::Scalar {
+        self.coeff_ref(i)
+    }
+}
+
+impl<T: Coords, S: Sign> IndexMut<usize> for CD<T, S> {
+    #[inline]
+    fn index_mut(&mut self, i: usize) -> &mut T::Scalar {
+        self.coeff_mut(i)
     }
 }
 
@@ -199,7 +353,7 @@ impl<T: Algebra, S: Sign> Add for CD<T, S> {
 
     #[inline]
     fn add(self, rhs: Self) -> Self {
-        CD::new(self.0 + rhs.0, self.1 + rhs.1)
+        CD::from_halves(self.0 + rhs.0, self.1 + rhs.1)
     }
 }
 
@@ -208,7 +362,7 @@ impl<T: Algebra, S: Sign> Sub for CD<T, S> {
 
     #[inline]
     fn sub(self, rhs: Self) -> Self {
-        CD::new(self.0 - rhs.0, self.1 - rhs.1)
+        CD::from_halves(self.0 - rhs.0, self.1 - rhs.1)
     }
 }
 
@@ -217,7 +371,7 @@ impl<T: Algebra, S: Sign> Neg for CD<T, S> {
 
     #[inline]
     fn neg(self) -> Self {
-        CD::new(-self.0, -self.1)
+        CD::from_halves(-self.0, -self.1)
     }
 }
 
@@ -230,7 +384,7 @@ impl<T: Algebra, S: Sign> Mul for CD<T, S> {
         let CD(c, d, _) = rhs;
         let twist = d.conj() * b;
         let ac = a * c;
-        CD::new(if S::SPLIT { ac + twist } else { ac - twist }, d * a + b * c.conj())
+        CD::from_halves(if S::SPLIT { ac + twist } else { ac - twist }, d * a + b * c.conj())
     }
 }
 
@@ -459,4 +613,50 @@ fn unit<W: fmt::Write>(out: &mut W, i: usize, ascii: bool) -> fmt::Result {
         out.write_char(char::from_u32(0x2080 + d as u32).unwrap_or('?'))?;
     }
     Ok(())
+}
+
+/// `re + im·i`, with the scalar inferred.
+///
+/// ```
+/// use octonion::*;
+/// let z = complex(3.0, 4.0);
+/// assert_eq!(z * z.conj(), Complex::from_re(25.0));
+/// ```
+#[must_use]
+pub const fn complex<T: Scalar + Coords<Scalar = T>>(re: T, im: T) -> Complex<T> {
+    CD::from_halves(re, im)
+}
+
+/// `w + x·i + y·j + z·k`, with the scalar inferred.
+///
+/// ```
+/// use octonion::*;
+/// let q = quaternion(0.0, 1.0, 0.0, 0.0) * quaternion(0.0, 0.0, 1.0, 0.0);
+/// assert_eq!(q, quaternion(0.0, 0.0, 0.0, 1.0));
+/// ```
+#[must_use]
+pub const fn quaternion<T: Scalar + Coords<Scalar = T>>(w: T, x: T, y: T, z: T) -> Quaternion<T> {
+    Quaternion::<T>::new(w, x, y, z)
+}
+
+/// `a0 + a1·e₁ + ... + a7·e₇`, with the scalar inferred.
+///
+/// ```
+/// use octonion::*;
+/// let a = octonion(1, 2, 0, 0, 0, 0, 0, 3);
+/// assert_eq!(a.to_array(), [1, 2, 0, 0, 0, 0, 0, 3]);
+/// ```
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub const fn octonion<T: Scalar + Coords<Scalar = T>>(
+    a0: T,
+    a1: T,
+    a2: T,
+    a3: T,
+    a4: T,
+    a5: T,
+    a6: T,
+    a7: T,
+) -> Octonion<T> {
+    Octonion::<T>::new(a0, a1, a2, a3, a4, a5, a6, a7)
 }

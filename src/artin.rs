@@ -49,7 +49,7 @@ where
 
 impl<'id, A> Span<'id, A> {
     #[inline]
-    fn wrap(value: A) -> Self {
+    const fn wrap(value: A) -> Self {
         Span { value, brand: PhantomData }
     }
 
@@ -133,6 +133,8 @@ impl<'id, A: Alternative> Algebra for Span<'id, A> {
         self.value.re()
     }
 
+    const ZERO: Self = Span::wrap(A::ZERO);
+    const ONE: Self = Span::wrap(A::ONE);
     const SPLIT: bool = A::SPLIT;
 
     #[inline]

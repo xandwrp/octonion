@@ -26,6 +26,23 @@ pub trait Algebra:
     /// The real number type each coordinate is made of.
     type Scalar: Scalar;
 
+    /// Zero, the additive identity.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a: Octonion<f64> = Octonion::ZERO;
+    /// assert!(a.is_zero());
+    /// ```
+    const ZERO: Self;
+    /// One, the multiplicative identity.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let q: Quaternion<f32> = Quaternion::ONE;
+    /// assert_eq!(q * Quaternion::K, Quaternion::K);
+    /// ```
+    const ONE: Self;
+
     #[doc(hidden)]
     const SPLIT: bool = false;
 
@@ -66,13 +83,13 @@ pub trait Algebra:
     /// The additive identity.
     #[must_use]
     fn zero() -> Self {
-        Self::from_re(Self::Scalar::ZERO)
+        Self::ZERO
     }
 
     /// The multiplicative identity, `1`.
     #[must_use]
     fn one() -> Self {
-        Self::from_re(Self::Scalar::ONE)
+        Self::ONE
     }
 
     /// The imaginary part: `self` with its real part set to zero.
@@ -406,9 +423,27 @@ pub trait Coords: Algebra {
     /// ```
     #[must_use]
     fn from_fn(f: impl FnMut(usize) -> Self::Scalar) -> Self;
+    /// A reference to coordinate `i`. Panics if `i >= DIM`. `a[i]` does the same.
+    #[must_use]
+    fn coeff_ref(&self, i: usize) -> &Self::Scalar;
+    /// A mutable reference to coordinate `i`, to change one coordinate in
+    /// place. Panics if `i >= DIM`. `a[i] = x` does the same.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let mut q = Quaternion::<f64>::ONE;
+    /// q[2] = 5.0;
+    /// *q.coeff_mut(3) += 1.0;
+    /// assert_eq!(q, quaternion(1.0, 0.0, 5.0, 1.0));
+    /// assert_eq!(q[2], 5.0);
+    /// ```
+    fn coeff_mut(&mut self, i: usize) -> &mut Self::Scalar;
     /// Coordinate `i`. Panics if `i >= DIM`.
     #[must_use]
-    fn coeff(&self, i: usize) -> Self::Scalar;
+    #[inline]
+    fn coeff(&self, i: usize) -> Self::Scalar {
+        *self.coeff_ref(i)
+    }
 
     /// The Euclidean inner product: the sum of the products of matching coordinates.
     ///
