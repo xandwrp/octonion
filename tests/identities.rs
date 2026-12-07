@@ -202,3 +202,28 @@ fn sedenions_lose_alternativity_and_composition() {
     assert!(alt_broke);
     assert!(norm_broke);
 }
+
+#[test]
+fn multiplication_table_is_pinned() {
+    let triples = [(1, 2, 3), (1, 4, 5), (1, 7, 6), (2, 4, 6), (2, 5, 7), (3, 4, 7), (3, 6, 5)];
+    let e = Octonion::<i64>::basis;
+    for (a, b, c) in triples {
+        assert_eq!(e(a) * e(b), e(c));
+        assert_eq!(e(b) * e(c), e(a));
+        assert_eq!(e(c) * e(a), e(b));
+    }
+}
+
+#[test]
+fn debug_is_flat() {
+    let o = Octonion::from([1i64, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(format!("{o:?}"), "Octonion[1, 2, 3, 4, 5, 6, 7, 8]");
+    assert_eq!(format!("{:?}", Quaternion::from([1i64, 0, 0, -1])), "Quaternion[1, 0, 0, -1]");
+    assert!(format!("{:?}", CD(Sedenion::<i64>::one(), Sedenion::zero())).starts_with("CD32["));
+}
+
+#[test]
+fn layout_is_a_flat_array() {
+    assert_eq!(core::mem::size_of::<Octonion<f32>>(), core::mem::size_of::<[f32; 8]>());
+    assert_eq!(core::mem::align_of::<Octonion<f64>>(), core::mem::align_of::<f64>());
+}

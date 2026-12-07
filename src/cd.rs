@@ -1,13 +1,39 @@
+use core::fmt;
 use core::ops::{Add, Mul, Neg, Sub};
 
 use crate::algebra::{Algebra, Coords};
 use crate::level::{CayleyDickson, Level};
 use crate::scalar::Scalar;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[repr(C)]
 pub struct CD<T>(pub T, pub T);
 
-impl<T: Algebra> Algebra for CD<T> {
+pub(crate) fn name(dim: usize) -> Option<&'static str> {
+    match dim {
+        2 => Some("Complex"),
+        4 => Some("Quaternion"),
+        8 => Some("Octonion"),
+        16 => Some("Sedenion"),
+        _ => None,
+    }
+}
+
+impl<T: Coords> fmt::Debug for CD<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match name(Self::DIM) {
+            Some(n) => f.write_str(n)?,
+            None => write!(f, "CD{}", Self::DIM)?,
+        }
+        let mut list = f.debug_list();
+        for i in 0..Self::DIM {
+            list.entry(&self.coeff(i));
+        }
+        list.finish()
+    }
+}
+
+impl<T: Coords> Algebra for CD<T> {
     type Scalar = T::Scalar;
 
     fn from_re(s: Self::Scalar) -> Self {
