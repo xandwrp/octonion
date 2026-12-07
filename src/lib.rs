@@ -36,6 +36,26 @@ pub use level::{
 };
 pub use scalar::{Field, OrderedField, Real, Scalar};
 
+/// The names most code needs, without the generic ones (`Real`, `Field`, `Level`, ...)
+/// that `use octonion::*` would also bring in.
+///
+/// The algebra types and constructors, the traits that carry the methods
+/// ([`Algebra`], [`Coords`], [`Products`]), and the bracketing tools.
+///
+/// ```
+/// use octonion::prelude::*;
+/// let a = octonion(1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0);
+/// let b = Octonion::E3 * a;
+/// assert_eq!(b.re(), 0.0);
+/// assert_eq!([a, b, a].product_with(Bracketing::Left).unwrap(), (a * b) * a);
+/// ```
+pub mod prelude {
+    pub use crate::{
+        Algebra, Bracketing, CD, Complex, Coords, Octonion, Products, Quaternion, Sedenion,
+        SplitComplex, SplitOctonion, SplitQuaternion, Tree, artin, complex, octonion, quaternion,
+    };
+}
+
 /// Complex numbers: 2 coordinates, commutative and associative.
 ///
 /// `T` must be a scalar like `f64` or `i64`. Every alias here is nested
@@ -62,7 +82,7 @@ pub type SplitQuaternion<T> = CD<CD<T>, Plus>;
 /// divisors and no `/`. `e₄` to `e₇` square to `+1`.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// let l = SplitOctonion::<i64>::basis(4);
 /// assert_eq!(l * l, SplitOctonion::one());
 /// assert_eq!((SplitOctonion::one() + l) * (SplitOctonion::one() - l), SplitOctonion::zero());

@@ -64,7 +64,7 @@ impl Sign for Plus {
 /// identity rotation. Use [`Algebra::zero`] for zero.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// assert_eq!(Quaternion::<f32>::default(), Quaternion::one());
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -77,7 +77,7 @@ impl<T, S> CD<T, S> {
     /// [`Quaternion::new`](crate::Quaternion).
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let q = Quaternion::from_halves(complex(1, 2), complex(3, 4));
     /// assert_eq!(q, quaternion(1, 2, 3, 4));
     /// let j = SplitComplex::<i64>::from_halves(0, 1);
@@ -101,7 +101,7 @@ impl<T: Scalar + Coords<Scalar = T>, A: Sign> CD<T, A> {
     /// `new` candidates. The free function [`complex`] infers the scalar instead.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// const Z: Complex<f64> = Complex::<f64>::new(3.0, 4.0);
     /// assert_eq!(Z.norm_sqr(), 25.0);
     /// type C = Complex<i64>;
@@ -134,7 +134,7 @@ impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign> CD<CD<T, A>, B> {
     /// `new` candidates. The free function [`quaternion`] infers the scalar instead.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// const Q: Quaternion<f64> = Quaternion::<f64>::new(1.0, 2.0, 3.0, 4.0);
     /// assert_eq!(Q.to_array(), [1.0, 2.0, 3.0, 4.0]);
     /// type Q64 = Quaternion<i64>;
@@ -176,7 +176,7 @@ impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign, C: Sign> CD<CD<CD<T, A>, 
     /// `new` candidates. The free function [`octonion`] infers the scalar instead.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// type O = Octonion<i64>;
     /// const A: O = O::new(1, 2, 0, 0, 0, 0, 0, 3);
     /// assert_eq!(A, O::ONE + O::E1 * 2 + O::E7 * 3);
@@ -618,7 +618,7 @@ fn unit<W: fmt::Write>(out: &mut W, i: usize, ascii: bool) -> fmt::Result {
 /// `re + im·i`, with the scalar inferred.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// let z = complex(3.0, 4.0);
 /// assert_eq!(z * z.conj(), Complex::from_re(25.0));
 /// ```
@@ -630,7 +630,7 @@ pub const fn complex<T: Scalar + Coords<Scalar = T>>(re: T, im: T) -> Complex<T>
 /// `w + x·i + y·j + z·k`, with the scalar inferred.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// let q = quaternion(0.0, 1.0, 0.0, 0.0) * quaternion(0.0, 0.0, 1.0, 0.0);
 /// assert_eq!(q, quaternion(0.0, 0.0, 0.0, 1.0));
 /// ```
@@ -642,7 +642,7 @@ pub const fn quaternion<T: Scalar + Coords<Scalar = T>>(w: T, x: T, y: T, z: T) 
 /// `a0 + a1·e₁ + ... + a7·e₇`, with the scalar inferred.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// let a = octonion(1, 2, 0, 0, 0, 0, 0, 3);
 /// assert_eq!(a.to_array(), [1, 2, 0, 0, 0, 0, 0, 3]);
 /// ```

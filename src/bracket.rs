@@ -11,7 +11,7 @@ pub const MAX_OPERANDS: usize = 64;
 /// [`Products::product_with`] takes one of these.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// let e = Octonion::<i64>::basis;
 /// let xs = [e(1), e(2), e(4)];
 /// assert_eq!(xs.product_with(Bracketing::Left), Ok((e(1) * e(2)) * e(4)));
@@ -67,7 +67,7 @@ impl From<Tree> for Bracketing {
 /// with [`all`](Tree::all). `Display` writes it back as text.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// let t = Tree::parse("((a b) (c d))").unwrap();
 /// assert_eq!(t, Tree::balanced(4));
 /// assert_eq!(t.to_string(), "((a b) (c d))");
@@ -115,7 +115,7 @@ impl Tree {
     /// How many bracketings `operands` values have: the Catalan number `C(operands - 1)`.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// assert_eq!(Tree::count(4), 5);
     /// assert_eq!(Tree::count(10), 4862);
     /// ```
@@ -139,7 +139,7 @@ impl Tree {
     /// Every bracketing of `operands` values, each exactly once.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let shapes: Vec<String> = Tree::all(3).map(|t| t.to_string()).collect();
     /// assert_eq!(shapes, ["(a (b c))", "((a b) c)"]);
     /// ```
@@ -167,7 +167,7 @@ impl Tree {
     /// `((1 2) 3)` read the same. Errors say what is wrong and where.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// assert_eq!(Tree::parse("(a (b c))").unwrap(), Tree::right(3));
     /// let err = Tree::parse("(a b c)").unwrap_err();
     /// assert_eq!(err.to_string(), "the parentheses at column 1 hold more than two items; nest them in pairs, like `((a b) c)`");

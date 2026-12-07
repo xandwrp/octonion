@@ -5,7 +5,7 @@ Octonions for Rust, plus the rest of the Cayley–Dickson family (complex number
 `no_std`, no required dependencies, and no `unsafe` outside the optional `bytemuck` impls.
 
 ```rust
-use octonion::*;
+use octonion::prelude::*;
 
 let a: Octonion<f64> = Octonion::from([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0]);
 let e3 = Octonion::<f64>::basis(3);
@@ -40,7 +40,7 @@ error[E0277]: Octonions are not associative: `(a * b) * c` and `a * (b * c)` can
 Each doubling `CD<T, S>` carries a sign: `Minus` (the default) adds a unit that squares to `-1`, `Plus` one that squares to `+1`. The split algebras keep every law of their level, but their norm is indefinite, so nonzero values can have norm zero and multiply to zero. The type system knows: `Division` asks for a `Euclidean` norm over an `OrderedField`, so `/`, `norm`, `exp` and `ln` are not available on split types, while `inv()` works on any composition algebra and returns `None` for the null values.
 
 ```rust
-use octonion::*;
+use octonion::prelude::*;
 
 let l = SplitOctonion::<i64>::basis(4);
 assert_eq!(l * l, SplitOctonion::one());
@@ -79,7 +79,7 @@ Scalars can be `f32`, `f64` or any signed integer. Integer octonions are exact, 
 - **Formatting**: `Display` prints `1 + 2e₁ - e₃ - 3e₇`, `{:#}` prints `1 + 2*e1 - e3 - 3*e7`, and `Debug` prints `Octonion[1, 2, 0, -1, 0, 0, 0, -3]`. Width, fill, alignment, `+` and precision all work; terms that round to zero at the given precision are dropped.
 
 ```rust
-use octonion::*;
+use octonion::prelude::*;
 
 let x = Octonion::<i64>::from([0, 1, 2, 0, 0, 0, 0, 0]);
 let y = Octonion::<i64>::from([0, 0, 0, 0, 1, 0, 0, 1]);
@@ -94,7 +94,7 @@ assert_eq!(x.to_string(), "e₁ + 2e₂");
 With three or more distinct octonions, `(a * b) * c` and `a * (b * c)` are genuinely different values, not rounding noise. So the crate makes you say which grouping you mean:
 
 ```rust
-use octonion::*;
+use octonion::prelude::*;
 
 let e = Octonion::<i64>::basis;
 let xs = [e(1), e(2), e(4)];
@@ -117,7 +117,7 @@ for shape in Tree::all(3) {
 Anything built from only two octonions does associate (Artin's theorem). `artin` gives you a scope where the type system knows that, so the plain `.product()` works again:
 
 ```rust
-use octonion::*;
+use octonion::prelude::*;
 
 let a = Octonion::<i64>::from([1, 2, 0, 0, 3, 0, 0, 1]);
 let b = Octonion::<i64>::from([0, 1, 0, -2, 0, 0, 1, 0]);

@@ -29,7 +29,7 @@ pub trait Algebra:
     /// Zero, the additive identity.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let a: Octonion<f64> = Octonion::ZERO;
     /// assert!(a.is_zero());
     /// ```
@@ -37,7 +37,7 @@ pub trait Algebra:
     /// One, the multiplicative identity.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let q: Quaternion<f32> = Quaternion::ONE;
     /// assert_eq!(q * Quaternion::K, Quaternion::K);
     /// ```
@@ -49,7 +49,7 @@ pub trait Algebra:
     /// The element with real part `s` and every imaginary part zero.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// assert_eq!(Octonion::<i64>::from_re(5), Octonion::from([5, 0, 0, 0, 0, 0, 0, 0]));
     /// ```
     #[must_use]
@@ -95,7 +95,7 @@ pub trait Algebra:
     /// The imaginary part: `self` with its real part set to zero.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let a = Quaternion::<i64>::from([7, 1, 2, 3]);
     /// assert_eq!(a.im(), Quaternion::from([0, 1, 2, 3]));
     /// ```
@@ -113,7 +113,7 @@ pub trait Algebra:
     /// `a * b - b * a`. Zero exactly when `a` and `b` commute.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let i = Quaternion::<i64>::basis(1);
     /// let j = Quaternion::<i64>::basis(2);
     /// assert_eq!(i.commutator(j), Quaternion::basis(3).scale(2));
@@ -130,7 +130,7 @@ pub trait Algebra:
     /// otherwise.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let e = Octonion::<i64>::basis;
     /// assert!(!e(1).associator(e(2), e(4)).is_zero());
     /// assert!(e(1).associator(e(1), e(4)).is_zero());
@@ -148,7 +148,7 @@ pub trait Algebra:
     /// either side: `a.inv() * (a * b) == b` and `(b * a) * a.inv() == b`.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let a = Octonion::<f64>::from([1.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
     /// assert_eq!(a.inv(), Some(a.conj() / 4.0));
     /// assert_eq!(a.inv().unwrap() * a, Octonion::one());
@@ -174,7 +174,7 @@ pub trait Algebra:
     /// depend on grouping, so this can square and multiply.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let e = Octonion::<i64>::basis(6);
     /// assert_eq!(e.pow(2), -Octonion::one());
     /// assert_eq!(e.pow(4), Octonion::one());
@@ -223,7 +223,7 @@ pub trait Algebra:
     /// `|a|²|b|² - (a·b)²` for imaginary `a` and `b`.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let a = Octonion::<i64>::from([0, 1, 2, 0, 0, 0, 0, 0]);
     /// let b = Octonion::<i64>::from([0, 0, 0, 0, 1, 0, 0, 1]);
     /// let c = a.cross(b);
@@ -246,7 +246,7 @@ pub trait Algebra:
     /// itself would overflow or underflow.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// let a = Octonion::<f64>::from([3e200, 4e200, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
     /// assert_eq!(a.norm_sqr(), f64::INFINITY);
@@ -297,7 +297,7 @@ pub trait Algebra:
     /// [`PowerAssociative`] algebra here, sedenions included.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// use core::f64::consts::PI;
     /// let e5 = Octonion::<f64>::basis(5);
@@ -326,7 +326,7 @@ pub trait Algebra:
     /// logarithm points along `e1`: `ln(-1) = π e1`.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// let a = Octonion::<f64>::from([1.0, -2.0, 0.5, 0.0, 3.0, 0.0, 1.0, 0.0]);
     /// assert!((a.ln().exp() - a).norm() < 1e-12);
@@ -359,7 +359,7 @@ pub trait Algebra:
     /// `s == 0`, infinity for negative `s`, and NaN for NaN.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// let a = Octonion::<f64>::from([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0]);
     /// assert!((a.powf(0.5).pow(2) - a).norm() < 1e-12);
@@ -417,7 +417,7 @@ pub trait Coords: Algebra {
     /// Builds a value from its coordinates, calling `f(0)` to `f(DIM - 1)` in order.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let a = Octonion::<i64>::from_fn(|i| i as i64);
     /// assert_eq!(a, Octonion::from([0, 1, 2, 3, 4, 5, 6, 7]));
     /// ```
@@ -430,7 +430,7 @@ pub trait Coords: Algebra {
     /// place. Panics if `i >= DIM`. `a[i] = x` does the same.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let mut q = Quaternion::<f64>::ONE;
     /// q[2] = 5.0;
     /// *q.coeff_mut(3) += 1.0;
@@ -462,7 +462,7 @@ pub trait Coords: Algebra {
     /// Panics if `n >= DIM`.
     ///
     /// ```
-    /// use octonion::*;
+    /// use octonion::prelude::*;
     /// let e = Octonion::<i64>::basis;
     /// assert_eq!(e(1) * e(2), e(3));
     /// assert_eq!(e(2) * e(1), -e(3));

@@ -26,7 +26,7 @@ pub struct Span<'id, A> {
 /// [`product`](crate::Products::product) works on octonions.
 ///
 /// ```
-/// use octonion::*;
+/// use octonion::prelude::*;
 /// let a = Octonion::<i64>::from([1, 2, 0, 0, 3, 0, 0, 1]);
 /// let b = Octonion::<i64>::from([0, 1, 0, -2, 0, 0, 1, 0]);
 /// let w = artin(a, b, |x, y| [x, y, x, x * y].product().get());
