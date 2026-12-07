@@ -1,4 +1,4 @@
-use core::fmt;
+use core::fmt::{self, Write as _};
 use core::ops::{Add, Mul, Neg, Sub};
 
 use crate::algebra::{Algebra, Coords};
@@ -168,7 +168,6 @@ where
                 continue;
             }
             let neg = c < zero;
-            let mag = if neg { -c } else { c };
             match (first, neg) {
                 (true, true) => f.write_str("-")?,
                 (true, false) => {}
@@ -176,10 +175,11 @@ where
                 (false, false) => f.write_str(" + ")?,
             }
             first = false;
-            if i == 0 || mag != T::Scalar::ONE {
-                match f.precision() {
-                    Some(p) => write!(f, "{mag:.p$}")?,
-                    None => write!(f, "{mag}")?,
+            if i == 0 || (c != T::Scalar::ONE && c != -T::Scalar::ONE) {
+                let mut out = Unsigned { f: &mut *f, skip: neg };
+                match out.f.precision() {
+                    Some(p) => write!(out, "{c:.p$}")?,
+                    None => write!(out, "{c}")?,
                 }
                 if i > 0 && f.alternate() {
                     f.write_str("*")?;
@@ -196,6 +196,27 @@ where
             }
         }
         Ok(())
+    }
+}
+
+struct Unsigned<'a, 'b> {
+    f: &'a mut fmt::Formatter<'b>,
+    skip: bool,
+}
+
+impl fmt::Write for Unsigned<'_, '_> {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        let s = match (self.skip, s.strip_prefix('-')) {
+            (true, Some(rest)) => {
+                self.skip = false;
+                rest
+            }
+            _ => s,
+        };
+        if !s.is_empty() {
+            self.skip = false;
+        }
+        self.f.write_str(s)
     }
 }
 

@@ -125,3 +125,14 @@ fn integer_pow_does_not_overflow_past_the_answer() {
     assert_eq!(Octonion::<i8>::from_re(2).pow(6), Octonion::from_re(64i8));
     assert_eq!(Octonion::<i64>::from_re(-1).pow(u32::MAX), Octonion::from_re(-1i64));
 }
+
+#[test]
+fn display_handles_integer_min() {
+    let a = Octonion::<i8>::from([i8::MIN, 1, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(a.to_string(), "-128 + e₁");
+    let b = Octonion::<i64>::from([1, i64::MIN, 0, 0, 0, 0, 0, -1]);
+    assert_eq!(b.to_string(), "1 - 9223372036854775808e₁ - e₇");
+    assert_eq!(format!("{:#}", b), "1 - 9223372036854775808*e1 - e7");
+    let c = Quaternion::<i32>::from([0, -1, i32::MIN, 1]);
+    assert_eq!(c.to_string(), "-e₁ - 2147483648e₂ + e₃");
+}
