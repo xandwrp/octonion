@@ -92,3 +92,22 @@ fn display_precision_is_consistent() {
     assert_eq!(format!("{c:.3}"), "0.000");
     assert_eq!(format!("{:.1}", Quaternion::<f64>::one()), "1.0");
 }
+
+#[test]
+fn display_long_coefficients() {
+    let m = f64::MAX;
+    let big = m.to_string();
+    let a = Quaternion::<f64>::from([-m, m, 1.0, -1.0]);
+    assert_eq!(a.to_string(), format!("-{big} + {big}e₁ + e₂ - e₃"));
+    assert_eq!(format!("{a:#}"), format!("-{big} + {big}*e1 + e2 - e3"));
+    let b = Quaternion::<f64>::from([m, 0.0, 0.0, 0.0]);
+    assert_eq!(format!("{b:+}"), format!("+{big}"));
+    let p = 70;
+    let zeros = "0".repeat(p);
+    let c = Quaternion::<f64>::from([2.0, 1e-300, -1e-300, 1.0]);
+    assert_eq!(format!("{c:.p$}"), format!("2.{zeros} + e₃"));
+    let d = Quaternion::<f64>::from([0.0, 1e-300, -1e-300, 0.0]);
+    assert_eq!(format!("{d:.p$}"), format!("0.{zeros}"));
+    let e = Quaternion::<f64>::from([0.0, -1.5, 0.0, 0.0]);
+    assert_eq!(format!("{e:.p$}"), format!("-1.5{}e₁", "0".repeat(p - 1)));
+}

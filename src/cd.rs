@@ -469,7 +469,18 @@ where
         }
         .ok()
         .map(|()| buf.text());
-        if text.is_some_and(rounds_to_zero) {
+        let zeroish = match text {
+            Some(t) => rounds_to_zero(t),
+            None => {
+                let mut z = Zeroish { zero: false, other: false };
+                match style.precision {
+                    Some(p) => write!(z, "{c:.p$}")?,
+                    None => write!(z, "{c}")?,
+                }
+                z.zero && !z.other
+            }
+        };
+        if zeroish {
             continue;
         }
         let neg = c < zero;
@@ -562,6 +573,24 @@ impl fmt::Write for Buf {
         }
         self.bytes[self.len..end].copy_from_slice(s.as_bytes());
         self.len = end;
+        Ok(())
+    }
+}
+
+struct Zeroish {
+    zero: bool,
+    other: bool,
+}
+
+impl fmt::Write for Zeroish {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        for b in s.bytes() {
+            match b {
+                b'0' => self.zero = true,
+                b'.' | b'-' => {}
+                _ => self.other = true,
+            }
+        }
         Ok(())
     }
 }
