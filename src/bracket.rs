@@ -461,7 +461,7 @@ impl fmt::Display for BracketError {
             BracketError::BadSplit { index, split, size } => write!(
                 f,
                 "split {split} at index {index} cannot divide a group of {size} values; it must be between 1 and {}",
-                size - 1
+                size.saturating_sub(1)
             ),
             BracketError::Unclosed { at } => {
                 write!(f, "the `(` at column {} is never closed", at + 1)

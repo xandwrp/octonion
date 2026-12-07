@@ -136,3 +136,9 @@ fn display_handles_integer_min() {
     let c = Quaternion::<i32>::from([0, -1, i32::MIN, 1]);
     assert_eq!(c.to_string(), "-e₁ - 2147483648e₂ + e₃");
 }
+
+#[test]
+fn bad_split_message_never_underflows() {
+    let e = BracketError::BadSplit { index: 0, split: 3, size: 0 };
+    assert!(!e.to_string().is_empty());
+}
