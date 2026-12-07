@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod algebra;
+mod artin;
 mod bracket;
 mod cd;
 mod level;
@@ -11,6 +12,7 @@ pub use algebra::{
     Algebra, Alternative, Associative, Commutative, Composition, Coords, Division,
     PowerAssociative,
 };
+pub use artin::{Span, artin};
 pub use bracket::{BracketError, Bracketing, MAX_OPERANDS, Products, Tree, Trees};
 pub use cd::CD;
 pub use level::{
