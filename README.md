@@ -25,7 +25,7 @@ Each step up gains room and loses a guarantee. The octonion is the last step tha
 
 ## What it does like a vector
 
-Addition, subtraction, negation and scaling by a scalar are component-wise. Nothing surprising. If you only ever add octonions, you have an 8-wide vector.
+Addition, subtraction, negation and scaling by a scalar are component-wise. If you only ever add octonions, you have an 8-wide vector.
 
 ## Multiplication
 
