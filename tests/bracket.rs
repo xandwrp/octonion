@@ -178,7 +178,7 @@ fn is_associative<A: Associative>(_: &A) {}
 fn artin_spans_associate_exactly() {
     let mut r = rng();
     for _ in 0..50 {
-        let (a, b): (Octonion<i64>, _) = (r.any(), r.any());
+        let (a, b): (Octonion<i64>, Octonion<i64>) = (r.any(), r.any());
         artin(a, b, |x, y| {
             is_associative(&x);
             let words = [x, y, x * y, y.conj(), x + y, x - y.scale(2)];

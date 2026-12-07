@@ -6,6 +6,7 @@ mod artin;
 mod bracket;
 mod cd;
 mod level;
+mod ops;
 mod scalar;
 
 pub use algebra::{

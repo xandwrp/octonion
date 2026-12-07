@@ -100,7 +100,7 @@ fn complex_matches_textbook() {
 fn quaternions_associate() {
     let mut r = rng();
     for _ in 0..RUNS {
-        let (a, b, c): (Quaternion<i64>, _, _) = (r.any(), r.any(), r.any());
+        let (a, b, c): (Quaternion<i64>, Quaternion<i64>, Quaternion<i64>) = (r.any(), r.any(), r.any());
         assert!(a.associator(b, c).is_zero());
     }
 }
@@ -116,7 +116,7 @@ fn quaternions_do_not_commute() {
 fn octonions_do_not_associate() {
     let mut r = rng();
     let found = (0..RUNS).any(|_| {
-        let (a, b, c): (Octonion<i64>, _, _) = (r.any(), r.any(), r.any());
+        let (a, b, c): (Octonion<i64>, Octonion<i64>, Octonion<i64>) = (r.any(), r.any(), r.any());
         !a.associator(b, c).is_zero()
     });
     assert!(found);
@@ -126,7 +126,7 @@ fn octonions_do_not_associate() {
 fn octonions_are_alternative_and_flexible() {
     let mut r = rng();
     for _ in 0..RUNS {
-        let (a, b): (Octonion<i64>, _) = (r.any(), r.any());
+        let (a, b): (Octonion<i64>, Octonion<i64>) = (r.any(), r.any());
         assert!(a.associator(a, b).is_zero());
         assert!(a.associator(b, b).is_zero());
         assert!(a.associator(b, a).is_zero());
@@ -137,7 +137,7 @@ fn octonions_are_alternative_and_flexible() {
 fn octonions_satisfy_moufang() {
     let mut r = rng();
     for _ in 0..RUNS {
-        let (x, y, z): (Octonion<i64>, _, _) = (r.any(), r.any(), r.any());
+        let (x, y, z): (Octonion<i64>, Octonion<i64>, Octonion<i64>) = (r.any(), r.any(), r.any());
         assert_eq!(z * (x * (z * y)), ((z * x) * z) * y);
         assert_eq!(x * (z * (y * z)), ((x * z) * y) * z);
         assert_eq!((z * x) * (y * z), (z * (x * y)) * z);
@@ -148,7 +148,7 @@ fn octonions_satisfy_moufang() {
 fn octonion_norm_is_multiplicative() {
     let mut r = rng();
     for _ in 0..RUNS {
-        let (a, b): (Octonion<i64>, _) = (r.any(), r.any());
+        let (a, b): (Octonion<i64>, Octonion<i64>) = (r.any(), r.any());
         assert_eq!((a * b).norm_sqr(), a.norm_sqr() * b.norm_sqr());
     }
 }
@@ -157,7 +157,7 @@ fn octonion_norm_is_multiplicative() {
 fn octonion_conjugate_reverses_products() {
     let mut r = rng();
     for _ in 0..RUNS {
-        let (a, b): (Octonion<i64>, _) = (r.any(), r.any());
+        let (a, b): (Octonion<i64>, Octonion<i64>) = (r.any(), r.any());
         assert_eq!((a * b).conj(), b.conj() * a.conj());
         assert_eq!(a * a.conj(), Octonion::from_re(a.norm_sqr()));
     }
@@ -195,7 +195,7 @@ fn sedenions_lose_alternativity_and_composition() {
     let mut alt_broke = false;
     let mut norm_broke = false;
     for _ in 0..RUNS {
-        let (a, b): (Sedenion<i64>, _) = (r.any(), r.any());
+        let (a, b): (Sedenion<i64>, Sedenion<i64>) = (r.any(), r.any());
         alt_broke |= !a.associator(a, b).is_zero();
         norm_broke |= (a * b).norm_sqr() != a.norm_sqr() * b.norm_sqr();
     }
