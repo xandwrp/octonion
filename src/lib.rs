@@ -1,10 +1,13 @@
 #![doc = include_str!("../README.md")]
 #![warn(missing_docs)]
 #![no_std]
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 #[cfg(feature = "std")]
 extern crate std;
+
+#[cfg(all(feature = "std", feature = "libm"))]
+use libm as _;
 
 mod algebra;
 mod artin;
@@ -12,6 +15,8 @@ mod bracket;
 mod cd;
 mod level;
 mod ops;
+#[cfg(feature = "bytemuck")]
+mod pod;
 mod scalar;
 
 pub use algebra::{

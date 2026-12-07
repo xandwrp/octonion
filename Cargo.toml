@@ -3,7 +3,7 @@ name = "octonion"
 version = "0.2.0"
 edition = "2024"
 authors = ["xandwr"]
-description = "Octonions, quaternions and the whole Cayley-Dickson family, with the algebraic laws each one keeps tracked in the type system. no_std, no unsafe."
+description = "Octonions, quaternions and the whole Cayley-Dickson family, with the algebraic laws each one keeps tracked in the type system. no_std, and no unsafe outside the optional bytemuck impls."
 documentation = "https://docs.rs/octonion"
 readme = "README.md"
 repository = "https://github.com/xandwrp/octonion"
@@ -17,9 +17,11 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
+bytemuck = { version = "1", default-features = false, optional = true }
 libm = { version = "0.2.16", optional = true }
 
 [features]
 default = ["std"]
 std = []
 libm = ["dep:libm"]
+bytemuck = ["dep:bytemuck"]

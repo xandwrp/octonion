@@ -2,7 +2,7 @@
 
 Octonions for Rust, plus the rest of the Cayley–Dickson family (complex numbers, quaternions, sedenions), with the type system tracking exactly which algebraic laws each one keeps.
 
-`no_std`, `#![forbid(unsafe_code)]`, no required dependencies.
+`no_std`, no required dependencies, and no `unsafe` outside the optional `bytemuck` impls.
 
 ```rust
 use octonion::*;
@@ -130,6 +130,7 @@ assert_eq!(p, (((a * b) * (a * b)) * b) * a);
 |---|---|---|
 | `std` | yes | `norm`, `normalize`, `exp`, `ln`, `powf` via the standard library's float functions |
 | `libm` | no | the same functions under `no_std`, via the `libm` crate |
+| `bytemuck` | no | `Pod` and `Zeroable` for every type, so `bytemuck::cast_slice` views `&[Octonion<f32>]` as `&[f32]` (and back) with no copy, for GPU buffers and ML tensors |
 
 With neither, everything except those functions still works, and calling one tells you which feature to turn on.
 
