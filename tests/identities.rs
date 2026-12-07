@@ -224,6 +224,10 @@ fn debug_is_flat() {
     let split: CD<Sedenion<i64>, Plus> = CD::from_halves(Sedenion::one(), Sedenion::zero());
     assert!(format!("{split:?}").starts_with("SplitCD32["));
     assert_eq!(format!("{:?}", SplitOctonion::<i64>::basis(4)), "SplitOctonion[0, 0, 0, 0, 1, 0, 0, 0]");
+    assert_eq!(format!("{:?}", Complex::<i64>::I), "Complex[0, 1]");
+    assert_eq!(format!("{:?}", SplitComplex::<i64>::I), "SplitComplex[0, 1]");
+    assert_eq!(format!("{:?}", SplitQuaternion::<i64>::ONE), "SplitQuaternion[1, 0, 0, 0]");
+    assert!(format!("{:?}", Sedenion::<i64>::ONE).starts_with("Sedenion[1, 0, "));
 }
 
 #[test]

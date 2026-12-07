@@ -27,6 +27,7 @@ fn constructors_agree() {
     assert_eq!(A.to_array(), [1, 2, 3, 4, 5, 6, 7, 8]);
     assert_eq!(quaternion(1.0, 2.0, 3.0, 4.0), Q::new(1.0, 2.0, 3.0, 4.0));
     assert_eq!(complex(1.5f32, -2.0).to_array(), [1.5, -2.0]);
+    assert_eq!(Quaternion::<i32>::new(1, 2, 3, 4).to_array(), [1, 2, 3, 4]);
     assert_eq!(Sedenion::<i64>::ONE.to_array()[0], 1);
     let q: Q = 2.5.into();
     assert_eq!(q, Q::from_re(2.5));
