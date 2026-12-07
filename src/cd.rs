@@ -57,7 +57,7 @@ impl Sign for Plus {
 /// the coordinate order of [`Coords`]. With the `bytemuck` feature it is
 /// `Pod`, so `bytemuck::cast_slice` turns `&[Octonion<f32>]` into `&[f32]`
 /// and back without copying. Build one from halves with [`CD::from_halves`], and
-/// take one apart with `let CD(a, b, ..) = x`.
+/// read the halves as `x.0` and `x.1`, or match them with `let CD { 0: a, 1: b, .. } = x`.
 ///
 /// `Default` is the multiplicative identity `1`, not zero, so a
 /// `#[derive(Default)]` struct holding a rotation quaternion starts as the

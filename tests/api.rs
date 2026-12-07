@@ -93,3 +93,11 @@ fn indexing_reads_and_writes_coordinates() {
 fn indexing_past_the_end_panics() {
     let _ = O::ONE[8];
 }
+
+#[test]
+fn halves_destructure_from_outside() {
+    let x = octonion(1, 2, 3, 4, 5, 6, 7, 8);
+    assert_eq!((x.0, x.1), (quaternion(1, 2, 3, 4), quaternion(5, 6, 7, 8)));
+    let CD { 0: a, 1: b, .. } = x;
+    assert_eq!((a, b), (x.0, x.1));
+}
