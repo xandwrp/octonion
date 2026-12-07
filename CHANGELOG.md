@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-06)
 
 A rewrite. 0.1 had one octonion type over `f64`. 0.2 is generic over the scalar and covers the whole Cayley–Dickson family, with the algebraic laws each algebra keeps tracked in the type system.
 

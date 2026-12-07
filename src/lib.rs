@@ -3,6 +3,7 @@
     not(any(feature = "std", feature = "libm")),
     doc = "Octonions and the Cayley–Dickson family. Build with the `std` or `libm` feature for the full guide and examples."
 )]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![warn(missing_docs)]
 #![no_std]
 #![deny(unsafe_code)]
