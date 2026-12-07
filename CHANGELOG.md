@@ -17,9 +17,25 @@ A rewrite. 0.1 had one octonion type over `f64`. 0.2 is generic over the scalar 
 - `octonion::prelude`.
 - Features: `std` (default) and `libm` for `norm`/`exp`/`ln` without the standard library, and `bytemuck` for zero-copy casts between `&[Octonion<f32>]` and `&[f32]`.
 
-### Removed: E8 and the integral octonions
+### E8 rewritten, and 0.1's was wrong
 
-0.1's `e8` feature, with `IntegralOctonion` (the Cayley integers, the E8 lattice, its 240 units, and half-integer coordinates through `H`, `half(..)` and `is_root()`), is **not** in 0.2, and nothing replaces it yet. If you used it, stay on 0.1 for now. Plain `Octonion<i64>` covers integer coordinates, but not the half-integer points that make up the rest of E8.
+The `e8` feature is back, with `e8::IntegralOctonion` rebuilt on top of `Octonion<i64>`. **0.1's version was not the E8 lattice.**
+
+- 0.1 accepted points that were all whole numbers, or all halves with an odd-sum condition. That set is not closed under addition: `H + E1` fell outside it.
+- It had only 16 units, where the Cayley integers have 240.
+
+0.2 uses one of the 7 maximal orders for this crate's multiplication table. The tests check the 240 units, closure under multiplication, and that the number of lattice points of norm 1 and 2 is exactly E8's (240 and 2160). New in 0.2: `nearest` (the E8 quantizer) and exact `div_rem`.
+
+Changes from 0.1's API:
+
+| 0.1 | 0.2 |
+|---|---|
+| `IntegralOctonion::new(..)` (doubled coordinates, panics) | `IntegralOctonion::from_doubled(octonion(..))`, which returns `Option` |
+| `integer(..)` | `IntegralOctonion::from(octonion(..))` |
+| `half(..)`, `H` | `from_doubled`. `½(1 + e₁ + ... + e₇)` is still a lattice point, but not every all-odd vector with sum ≡ 0 mod 4 is |
+| `norm()`, `is_unit()`, `conj()`, `is_integer()`, `to_array()` | `norm()`, `is_unit()`, `conj()`, `is_integer()`, `doubled().to_array()` |
+| `is_root()` (norm 2) | `norm() == 2` |
+| `to_octonion()`, `try_from_octonion(..)` | `Octonion::<f64>::from(x)`, `IntegralOctonion::nearest(..)` |
 
 ### Migrating from 0.1
 
@@ -36,9 +52,9 @@ A rewrite. 0.1 had one octonion type over `f64`. 0.2 is generic over the scalar 
 | `OctoExpr`, `Paren` (`alloc` feature) | `Bracketing`, `Tree` and `product_with`, which do not allocate |
 | `mul_direct`, `mul_simd_avx`, `mul_batch`, `simd` | `a * b`. Octonion multiplication now compiles to the same speed as a hand-written flat version |
 | `x.as_quaternion()`, `QuaternionView` | `Quaternion<T>` is its own type now; `x.0` and `x.1` are the two quaternion halves of an octonion |
-| `IntegralOctonion`, the `e8` feature | removed, see above |
+| `IntegralOctonion` (`e8` feature) | rewritten, see above |
 
-The `alloc` and `e8` features no longer exist. A dependency that enables either of them fails to resolve until it is removed from the dependency's `features` list.
+The `alloc` feature no longer exists. A dependency that enables it fails to resolve until it is removed from the dependency's `features` list.
 
 ### Fixed in 0.2 before release
 
