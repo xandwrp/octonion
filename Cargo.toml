@@ -12,18 +12,6 @@ keywords = ["octonion", "algebra", "math", "quaternion", "no_std"]
 categories = ["mathematics", "no-std", "science"]
 publish = true
 
-[features]
-default = ["alloc"]
-alloc = []
-e8 = []
-
-[dev-dependencies]
-criterion = "0.5"
-
-[[bench]]
-name = "multiplication"
-harness = false
-
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
