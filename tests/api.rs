@@ -27,7 +27,7 @@ fn constructors_agree() {
     assert_eq!(A.to_array(), [1, 2, 3, 4, 5, 6, 7, 8]);
     assert_eq!(quaternion(1.0, 2.0, 3.0, 4.0), Q::new(1.0, 2.0, 3.0, 4.0));
     assert_eq!(complex(1.5f32, -2.0).to_array(), [1.5, -2.0]);
-    assert_eq!(Quaternion::<i32>::new(1, 2, 3, 4).to_array(), [1, 2, 3, 4]);
+    assert_eq!(Quaternion::new(1, 2, 3, 4).to_array(), [1, 2, 3, 4]);
     assert_eq!(Sedenion::<i64>::ONE.to_array()[0], 1);
     let q: Q = 2.5.into();
     assert_eq!(q, Q::from_re(2.5));
@@ -101,4 +101,18 @@ fn halves_destructure_from_outside() {
     assert_eq!((x.0, x.1), (quaternion(1, 2, 3, 4), quaternion(5, 6, 7, 8)));
     let CD { 0: a, 1: b, .. } = x;
     assert_eq!((a, b), (x.0, x.1));
+}
+
+#[test]
+fn new_infers_the_scalar() {
+    assert_eq!(Complex::new(1.5, 2.0), complex(1.5, 2.0));
+    assert_eq!(Quaternion::new(1, 2, 3, 4), quaternion(1, 2, 3, 4));
+    assert_eq!(Octonion::new(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0), octonion(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0));
+    assert_eq!(SplitComplex::new(0, 1) * SplitComplex::new(0, 1), SplitComplex::ONE);
+    assert_eq!(SplitQuaternion::new(1i8, 0, 0, 0), SplitQuaternion::ONE);
+    let q: Quaternion<f32> = Quaternion::new(0.0, 1.0, 0.0, 0.0);
+    assert_eq!(q * q, -Quaternion::ONE);
+    let i: Complex<f64> = Complex::I;
+    let qi: Quaternion<i64> = Quaternion::I;
+    assert_eq!((i * i, qi * qi), (-Complex::ONE, -Quaternion::ONE));
 }

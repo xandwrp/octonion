@@ -37,7 +37,7 @@ error[E0277]: Octonions are not associative: `(a * b) * c` and `a * (b * c)` can
    = note: or work inside `artin(a, b, |x, y| ...)`: anything built from just two values associates there
 ```
 
-Each doubling `CD<T, S>` carries a sign: `Minus` (the default) adds a unit that squares to `-1`, `Plus` one that squares to `+1`. The split algebras keep every law of their level, but their norm is indefinite, so nonzero values can have norm zero and multiply to zero. The type system knows: `Division` asks for a `Euclidean` norm over an `OrderedField`, so `/`, `norm`, `exp` and `ln` are not available on split types, while `inv()` works on any composition algebra and returns `None` for the null values.
+Each doubling `CD<T, S>` carries a sign: `Minus` (the default) adds a unit that squares to `-1`, `Plus` one that squares to `+1`. The first doubling, directly over the scalar, is marked `Base<Minus>` or `Base<Plus>`. The aliases take care of that. The split algebras keep every law of their level, but their norm is indefinite, so nonzero values can have norm zero and multiply to zero. The type system knows: `Division` asks for a `Euclidean` norm over an `OrderedField`, so `/`, `norm`, `exp` and `ln` are not available on split types, while `inv()` works on any composition algebra and returns `None` for the null values.
 
 ```rust
 use octonion::prelude::*;
@@ -71,7 +71,7 @@ Scalars can be `f32`, `f64` or any signed integer. Integer octonions are exact, 
 
 ## What you get
 
-- **Building**: `octonion(1.0, 2.0, ...)`, `quaternion(w, x, y, z)` and `complex(re, im)` infer the scalar; `Octonion::<f64>::new(...)` is `const`; `ONE`, `ZERO`, `Quaternion::I`/`J`/`K` and `Octonion::E1`..`E7` are constants; `From<f64>` gives a real value.
+- **Building**: `octonion(1.0, 2.0, ...)`, `quaternion(w, x, y, z)` and `complex(re, im)` infer the scalar, and so do the `const` constructors `Octonion::new(...)`, `Quaternion::new(...)` and `Complex::new(...)`; `ONE`, `ZERO`, `Quaternion::I`/`J`/`K` and `Octonion::E1`..`E7` are constants; `From<f64>` gives a real value.
 - **Arithmetic**: `+ - *`, scalars mixed in from either side (`q + 1.0`, `2.0 * q`, `1.0 / q`), every operator on references too, `a / b` (that is `a * b⁻¹`) for division algebras, all the compound assignments, `Sum`, and `Product` only where the algebra is associative.
 - **Structure**: `conj`, `re`, `im`, `norm_sqr` (the norm form `a·ā`, indefinite for split types), `norm`, `normalize`, `inv`, `dot`, `cross` (the 7D cross product on octonions, the 3D one on quaternions), `commutator`, `associator`.
 - **Analysis**: `exp`, `ln`, `powf`, `pow`, `powi`. These are well defined for every power-associative algebra here, sedenions included.

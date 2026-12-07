@@ -31,7 +31,7 @@ pub use algebra::{
 };
 pub use artin::{Span, artin};
 pub use bracket::{BracketError, Bracketing, MAX_OPERANDS, Products, Tree, Trees};
-pub use cd::{CD, Minus, Plus, Sign, complex, octonion, quaternion};
+pub use cd::{Base, CD, Minus, Plus, Sign, complex, octonion, quaternion};
 pub use level::{
     AlternativeLevel, AssociativeLevel, Beyond, CayleyDickson, CommutativeLevel, Complexes,
     CompositionLevel, Level, Octonions, PowerAssociativeLevel, Quaternions, Reals, Sedenions,
@@ -61,24 +61,25 @@ pub mod prelude {
 /// Complex numbers: 2 coordinates, commutative and associative.
 ///
 /// `T` must be a scalar like `f64` or `i64`. Every alias here is nested
-/// doubling, so `Octonion<Complex<f64>>` is not the complexified octonions:
-/// it is the same type as `Sedenion<f64>`.
-pub type Complex<T> = CD<T>;
+/// doubling, and the first doubling is marked [`Base`], so a scalar is the only
+/// thing that fits in `T`. That is what lets `Quaternion::new(1, 2, 3, 4)` infer
+/// its scalar. To go past the sedenions, double by hand: `CD<Sedenion<f64>>`.
+pub type Complex<T> = CD<T, Base<Minus>>;
 /// Quaternions: 4 coordinates, associative but not commutative.
-pub type Quaternion<T> = CD<CD<T>>;
+pub type Quaternion<T> = CD<Complex<T>>;
 /// Octonions: 8 coordinates, alternative but not associative. The largest
 /// algebra here with a multiplicative norm and inverses.
-pub type Octonion<T> = CD<CD<CD<T>>>;
+pub type Octonion<T> = CD<Quaternion<T>>;
 /// Sedenions: 16 coordinates, only power-associative. Nonzero sedenions can
 /// multiply to zero.
-pub type Sedenion<T> = CD<CD<CD<CD<T>>>>;
+pub type Sedenion<T> = CD<Octonion<T>>;
 
 /// Split-complex numbers: `a + b·j` with `j² = +1`. Commutative and associative,
 /// with norm `a² - b²`.
-pub type SplitComplex<T> = CD<T, Plus>;
+pub type SplitComplex<T> = CD<T, Base<Plus>>;
 /// Split-quaternions: quaternions doubled with `ℓ² = +1`, isomorphic to 2×2
 /// real matrices. Associative, norm of signature (2, 2).
-pub type SplitQuaternion<T> = CD<CD<T>, Plus>;
+pub type SplitQuaternion<T> = CD<Complex<T>, Plus>;
 /// Split-octonions: quaternions doubled with `ℓ² = +1`. Alternative, and the
 /// norm still multiplies, but it has signature (4, 4), so there are zero
 /// divisors and no `/`. `e₄` to `e₇` square to `+1`.
@@ -102,4 +103,4 @@ pub type SplitQuaternion<T> = CD<CD<T>, Plus>;
 /// use octonion::*;
 /// let _ = SplitOctonion::<f64>::one().norm();
 /// ```
-pub type SplitOctonion<T> = CD<CD<CD<T>>, Plus>;
+pub type SplitOctonion<T> = CD<Quaternion<T>, Plus>;

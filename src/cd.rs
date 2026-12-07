@@ -10,6 +10,7 @@ use crate::{Complex, Octonion, Quaternion};
 
 mod sealed {
     pub trait Sealed {}
+    pub trait Layer: super::Sign {}
 }
 
 /// What the new unit `ℓ` of a doubling squares to: [`Minus`] for `-1`, [`Plus`] for `+1`.
@@ -33,8 +34,24 @@ pub struct Minus;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Plus;
 
+/// The sign of the first doubling, the one directly over the scalars: `Base<Minus>` for
+/// the complex numbers and the algebras above them, `Base<Plus>` for the split-complex numbers.
+///
+/// It is a separate type from the plain sign so that the aliases never coincide:
+/// `Quaternion<T>` can only be read with `T` a scalar, which is what lets
+/// `Quaternion::new(1.0, 2.0, 3.0, 4.0)` infer `f64` with no turbofish.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
+pub struct Base<S>(PhantomData<S>);
+
 impl sealed::Sealed for Minus {}
 impl sealed::Sealed for Plus {}
+impl<S: sealed::Layer> sealed::Sealed for Base<S> {}
+impl sealed::Layer for Minus {}
+impl sealed::Layer for Plus {}
+
+impl<S: sealed::Layer> Sign for Base<S> {
+    const SPLIT: bool = S::SPLIT;
+}
 
 impl Sign for Minus {
     const SPLIT: bool = false;
@@ -89,20 +106,15 @@ impl<T, S> CD<T, S> {
     }
 }
 
-impl<T: Scalar + Coords<Scalar = T>, A: Sign> CD<T, A> {
+impl<T: Scalar + Coords<Scalar = T>, A: sealed::Layer> CD<T, Base<A>> {
     /// The imaginary unit `i`, or `j` with `j² = +1` for split-complex numbers.
-    /// Name the scalar, as in `Complex::<f64>::I`: quaternions have an `I` too.
     pub const I: Self = CD::from_halves(T::ZERO, T::ONE);
 
     /// `re + im·i`.
     ///
-    /// Name the scalar, as in `Complex::<f64>::new`: with it left out, Rust cannot
-    /// rule out a bigger algebra over a complex scalar, and reports several
-    /// `new` candidates. The free function [`complex`] infers the scalar instead.
-    ///
     /// ```
     /// use octonion::prelude::*;
-    /// const Z: Complex<f64> = Complex::<f64>::new(3.0, 4.0);
+    /// const Z: Complex<f64> = Complex::new(3.0, 4.0);
     /// assert_eq!(Z.norm_sqr(), 25.0);
     /// type C = Complex<i64>;
     /// assert_eq!(C::I * C::I, -C::ONE);
@@ -119,23 +131,19 @@ impl<T: Scalar + Coords<Scalar = T>, A: Sign> CD<T, A> {
     }
 }
 
-impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign> CD<CD<T, A>, B> {
+impl<T: Scalar + Coords<Scalar = T>, A: sealed::Layer, B: sealed::Layer> CD<CD<T, Base<A>>, B> {
     /// `i`, the unit `e₁`.
-    pub const I: Self = CD::from_halves(CD::<T, A>::I, <CD<T, A> as Algebra>::ZERO);
+    pub const I: Self = CD::from_halves(CD::<T, Base<A>>::I, <CD<T, Base<A>> as Algebra>::ZERO);
     /// `j`, the unit `e₂`.
-    pub const J: Self = CD::from_halves(<CD<T, A> as Algebra>::ZERO, <CD<T, A> as Algebra>::ONE);
+    pub const J: Self = CD::from_halves(<CD<T, Base<A>> as Algebra>::ZERO, <CD<T, Base<A>> as Algebra>::ONE);
     /// `k`, the unit `e₃`, with `i * j == k`.
-    pub const K: Self = CD::from_halves(<CD<T, A> as Algebra>::ZERO, CD::<T, A>::I);
+    pub const K: Self = CD::from_halves(<CD<T, Base<A>> as Algebra>::ZERO, CD::<T, Base<A>>::I);
 
     /// `w + x·i + y·j + z·k`.
     ///
-    /// Name the scalar, as in `Quaternion::<f64>::new`: with it left out, Rust cannot
-    /// rule out a bigger algebra over a complex scalar, and reports several
-    /// `new` candidates. The free function [`quaternion`] infers the scalar instead.
-    ///
     /// ```
     /// use octonion::prelude::*;
-    /// const Q: Quaternion<f64> = Quaternion::<f64>::new(1.0, 2.0, 3.0, 4.0);
+    /// const Q: Quaternion<f64> = Quaternion::new(1.0, 2.0, 3.0, 4.0);
     /// assert_eq!(Q.to_array(), [1.0, 2.0, 3.0, 4.0]);
     /// type Q64 = Quaternion<i64>;
     /// assert_eq!(Q64::I * Q64::J, Q64::K);
@@ -153,27 +161,23 @@ impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign> CD<CD<T, A>, B> {
     }
 }
 
-impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign, C: Sign> CD<CD<CD<T, A>, B>, C> {
+impl<T: Scalar + Coords<Scalar = T>, A: sealed::Layer, B: sealed::Layer, C: sealed::Layer> CD<CD<CD<T, Base<A>>, B>, C> {
     /// The unit `e₁`.
-    pub const E1: Self = CD::from_halves(CD::<CD<T, A>, B>::I, <CD<CD<T, A>, B> as Algebra>::ZERO);
+    pub const E1: Self = CD::from_halves(CD::<CD<T, Base<A>>, B>::I, <CD<CD<T, Base<A>>, B> as Algebra>::ZERO);
     /// The unit `e₂`.
-    pub const E2: Self = CD::from_halves(CD::<CD<T, A>, B>::J, <CD<CD<T, A>, B> as Algebra>::ZERO);
+    pub const E2: Self = CD::from_halves(CD::<CD<T, Base<A>>, B>::J, <CD<CD<T, Base<A>>, B> as Algebra>::ZERO);
     /// The unit `e₃`.
-    pub const E3: Self = CD::from_halves(CD::<CD<T, A>, B>::K, <CD<CD<T, A>, B> as Algebra>::ZERO);
+    pub const E3: Self = CD::from_halves(CD::<CD<T, Base<A>>, B>::K, <CD<CD<T, Base<A>>, B> as Algebra>::ZERO);
     /// The unit `e₄`, the one the last doubling adds.
-    pub const E4: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, <CD<CD<T, A>, B> as Algebra>::ONE);
+    pub const E4: Self = CD::from_halves(<CD<CD<T, Base<A>>, B> as Algebra>::ZERO, <CD<CD<T, Base<A>>, B> as Algebra>::ONE);
     /// The unit `e₅`.
-    pub const E5: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, CD::<CD<T, A>, B>::I);
+    pub const E5: Self = CD::from_halves(<CD<CD<T, Base<A>>, B> as Algebra>::ZERO, CD::<CD<T, Base<A>>, B>::I);
     /// The unit `e₆`.
-    pub const E6: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, CD::<CD<T, A>, B>::J);
+    pub const E6: Self = CD::from_halves(<CD<CD<T, Base<A>>, B> as Algebra>::ZERO, CD::<CD<T, Base<A>>, B>::J);
     /// The unit `e₇`.
-    pub const E7: Self = CD::from_halves(<CD<CD<T, A>, B> as Algebra>::ZERO, CD::<CD<T, A>, B>::K);
+    pub const E7: Self = CD::from_halves(<CD<CD<T, Base<A>>, B> as Algebra>::ZERO, CD::<CD<T, Base<A>>, B>::K);
 
     /// `a0 + a1·e₁ + ... + a7·e₇`.
-    ///
-    /// Name the scalar, as in `Octonion::<f64>::new`: with it left out, Rust cannot
-    /// rule out a bigger algebra over a complex scalar, and reports several
-    /// `new` candidates. The free function [`octonion`] infers the scalar instead.
     ///
     /// ```
     /// use octonion::prelude::*;
@@ -199,8 +203,8 @@ impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign, C: Sign> CD<CD<CD<T, A>, 
     }
 }
 
-impl<T: Scalar + Coords<Scalar = T>, A: Sign, B: Sign, C: Sign, D: Sign>
-    CD<CD<CD<CD<T, A>, B>, C>, D>
+impl<T: Scalar + Coords<Scalar = T>, A: sealed::Layer, B: sealed::Layer, C: sealed::Layer, D: sealed::Layer>
+    CD<CD<CD<CD<T, Base<A>>, B>, C>, D>
 {
 
     /// The 16 coordinates.
@@ -290,6 +294,7 @@ impl<T: Coords, S: Sign> Algebra for CD<T, S> {
 }
 
 impl<T: Coords + Euclidean> Euclidean for CD<T, Minus> {}
+impl<T: Coords + Euclidean> Euclidean for CD<T, Base<Minus>> {}
 
 impl<T: Coords, S: Sign> Coords for CD<T, S> {
     const DIM: usize = 2 * T::DIM;

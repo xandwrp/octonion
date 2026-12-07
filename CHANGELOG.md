@@ -11,7 +11,7 @@ A rewrite. 0.1 had one octonion type over `f64`. 0.2 is generic over the scalar 
 - The laws as traits: `Commutative`, `Associative`, `Alternative`, `PowerAssociative`, `Composition`, `Euclidean` and `Division`. A trait is implemented only where its law holds, and asking for a missing one gives a compile error that names the law.
 - Grouping as data: `Bracketing`, `Tree` (parse, enumerate, count), and `product_with` on slices. `product()` is only available where the algebra is associative, or inside an `artin` scope.
 - `norm`, `normalize`, `inv`, `exp`, `ln`, `powf`, `pow`, `powi`, `dot`, `cross` (the 7D cross product on octonions), `commutator` and `associator`. They stay accurate across the whole float range, including where `norm_sqr` itself would overflow.
-- Constructors: `octonion(..)`, `quaternion(..)` and `complex(..)`. Also `Octonion::<T>::new(..)` (which is `const`), `ZERO`, `ONE`, `Quaternion::I`/`J`/`K` and `Octonion::E1`..`E7`.
+- Constructors: `octonion(..)`, `quaternion(..)` and `complex(..)`. Also `const` `Complex::new`, `Quaternion::new` and `Octonion::new`, which infer the scalar without a turbofish, `ZERO`, `ONE`, `Quaternion::I`/`J`/`K` and `Octonion::E1`..`E7`.
 - Operators: scalars from either side (`2.0 * q`, `q + 1.0`, `1.0 / q`), operations on references, `a[i]` indexing, `Sum`, and `Product` where the algebra is associative.
 - `Display` as `1 + 2e₁ - e₃` (or `{:#}` for ASCII), and a flat `Debug` like `Octonion[1, 2, ...]`.
 - `octonion::prelude`.
@@ -42,7 +42,7 @@ Changes from 0.1's API:
 | 0.1 | 0.2 |
 |---|---|
 | `Octonion` | `Octonion<f64>` |
-| `Octonion::new(a0, .., a7)` | `octonion(a0, .., a7)` or `Octonion::<f64>::new(a0, .., a7)` |
+| `Octonion::new(a0, .., a7)` | the same, now generic: `Octonion::new(a0, .., a7)` or `octonion(a0, .., a7)` |
 | `Octonion::from_array(a)` | `Octonion::from(a)` |
 | `x.to_array()`, `x.coeff(i)`, `x.conj()`, `x.norm_sqr()`, `x.is_zero()` | unchanged |
 | `x.real()` | `x.re()` |
