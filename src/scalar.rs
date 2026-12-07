@@ -54,6 +54,10 @@ macro_rules! scalar {
                 self
             }
 
+            fn im(self) -> Self {
+                $zero
+            }
+
             fn norm_sqr(self) -> Self::Scalar {
                 self * self
             }

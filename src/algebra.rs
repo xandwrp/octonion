@@ -243,6 +243,9 @@ pub trait Algebra:
         let v = self.im();
         let t = v.norm();
         let e = Real::exp(self.re());
+        if t == Self::Scalar::ZERO {
+            return Self::from_re(e);
+        }
         let sinc = if t == Self::Scalar::ZERO { Self::Scalar::ONE } else { Real::sin(t) / t };
         Self::from_re(e * Real::cos(t)) + v.scale(e * sinc)
     }

@@ -58,6 +58,10 @@ impl<T: Coords> Algebra for CD<T> {
         CD(self.0.conj(), -self.1)
     }
 
+    fn im(self) -> Self {
+        CD(self.0.im(), self.1)
+    }
+
     fn norm_sqr(self) -> Self::Scalar {
         self.0.norm_sqr() + self.1.norm_sqr()
     }
