@@ -255,3 +255,19 @@ fn formatting() {
         assert_eq!(*c, Z::from(Octonion::<i64>::basis(i)));
     }
 }
+
+#[test]
+fn operators_agree() {
+    let h = Z::from_doubled(octonion(1, 1, 1, 1, 0, 0, 0, 0)).unwrap();
+    let a = Z::from(octonion(2, -1, 0, 3, 0, 1, 0, 0));
+    assert_eq!(3 * h, h * 3);
+    let mut x = a;
+    x += h;
+    assert_eq!(x, a + h);
+    x -= h;
+    assert_eq!(x, a);
+    x *= h;
+    assert_eq!(x, a * h);
+    assert_eq!(a.div_rem(Z::ZERO), None);
+    assert_eq!(Octonion::<f32>::from(h), octonion(0.5f32, 0.5, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0));
+}
