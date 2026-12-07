@@ -87,3 +87,27 @@ fn dot_is_the_euclidean_one() {
     assert_eq!(a.dot(b), want);
     assert!(((a * b.conj()).re() - want).abs() < 1e-12);
 }
+
+#[test]
+fn powi_of_a_zero_divisor_is_none() {
+    assert_eq!(Octonion::<f64>::zero().powi(-2), None);
+    assert_eq!(SplitComplex::<f64>::from([1.0, 1.0]).powi(-1), None);
+    assert_eq!(SplitComplex::<f64>::from([1.0, 1.0]).powi(0), Some(SplitComplex::one()));
+}
+
+#[test]
+fn ln_on_plain_scalars() {
+    assert!((Algebra::ln(core::f64::consts::E) - 1.0).abs() < 1e-15);
+    assert!((Algebra::ln(4.0f32) - 4.0f32.ln()).abs() < 1e-6);
+    assert!((Algebra::exp(Algebra::ln(5.0f64)) - 5.0).abs() < 1e-14);
+    assert!(Algebra::ln(-1.0f64).is_nan());
+}
+
+#[test]
+fn f32_exp_ln_round_trip() {
+    let a = Quaternion::<f32>::from([0.5, -1.0, 0.25, 2.0]);
+    let back = a.ln().exp();
+    for i in 0..4 {
+        assert!((back.coeff(i) - a.coeff(i)).abs() < 1e-5);
+    }
+}
