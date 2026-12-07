@@ -1,8 +1,7 @@
 use core::ops::{Add, Mul, Neg, Sub};
 
-use crate::algebra::{
-    Algebra, Alternative, Associative, Commutative, Composition, PowerAssociative, Real,
-};
+use crate::algebra::{Algebra, Coords};
+use crate::level::{CayleyDickson, Level};
 use crate::scalar::Scalar;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
@@ -10,20 +9,13 @@ pub struct CD<T>(pub T, pub T);
 
 impl<T: Algebra> Algebra for CD<T> {
     type Scalar = T::Scalar;
-    const DIM: usize = 2 * T::DIM;
 
-    fn from_fn(mut f: impl FnMut(usize) -> Self::Scalar) -> Self {
-        let a = T::from_fn(&mut f);
-        let b = T::from_fn(|i| f(i + T::DIM));
-        CD(a, b)
+    fn from_re(s: Self::Scalar) -> Self {
+        CD(T::from_re(s), T::zero())
     }
 
-    fn coeff(&self, i: usize) -> Self::Scalar {
-        if i < T::DIM {
-            self.0.coeff(i)
-        } else {
-            self.1.coeff(i - T::DIM)
-        }
+    fn re(&self) -> Self::Scalar {
+        self.0.re()
     }
 
     fn conj(self) -> Self {
@@ -37,6 +29,33 @@ impl<T: Algebra> Algebra for CD<T> {
     fn scale(self, s: Self::Scalar) -> Self {
         CD(self.0.scale(s), self.1.scale(s))
     }
+}
+
+impl<T: Coords> Coords for CD<T> {
+    const DIM: usize = 2 * T::DIM;
+
+    fn from_fn(mut f: impl FnMut(usize) -> Self::Scalar) -> Self {
+        let a = T::from_fn(&mut f);
+        let b = T::from_fn(|i| f(i + T::DIM));
+        CD(a, b)
+    }
+
+    fn coeff(&self, i: usize) -> Self::Scalar {
+        assert!(
+            i < Self::DIM,
+            "coefficient index {i} is out of range: this algebra has indices 0 to {}",
+            Self::DIM - 1
+        );
+        if i < T::DIM {
+            self.0.coeff(i)
+        } else {
+            self.1.coeff(i - T::DIM)
+        }
+    }
+}
+
+impl<T: CayleyDickson> CayleyDickson for CD<T> {
+    type Level = <T::Level as Level>::Next;
 }
 
 impl<T: Algebra> Add for CD<T> {
@@ -73,21 +92,15 @@ impl<T: Algebra> Mul for CD<T> {
     }
 }
 
-impl<T: PowerAssociative> PowerAssociative for CD<T> {}
-impl<T: Associative> Alternative for CD<T> {}
-impl<T: Associative + Commutative> Associative for CD<T> {}
-impl<T: Real> Commutative for CD<T> {}
-impl<T: Associative + Composition> Composition for CD<T> {}
-
 macro_rules! arrays {
     ($($n:literal => $ty:ty),* $(,)?) => {$(
-        impl<T: Scalar + Algebra<Scalar = T>> From<[T; $n]> for $ty {
+        impl<T: Scalar + Coords<Scalar = T>> From<[T; $n]> for $ty {
             fn from(v: [T; $n]) -> Self {
                 Self::from_fn(|i| v[i])
             }
         }
 
-        impl<T: Scalar + Algebra<Scalar = T>> From<$ty> for [T; $n] {
+        impl<T: Scalar + Coords<Scalar = T>> From<$ty> for [T; $n] {
             fn from(x: $ty) -> Self {
                 core::array::from_fn(|i| x.coeff(i))
             }

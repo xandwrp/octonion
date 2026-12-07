@@ -14,7 +14,7 @@ impl Rng {
         (self.next() % 11) as i64 - 5
     }
 
-    fn any<A: Algebra<Scalar = i64>>(&mut self) -> A {
+    fn any<A: Coords<Scalar = i64>>(&mut self) -> A {
         A::from_fn(|_| self.small())
     }
 }

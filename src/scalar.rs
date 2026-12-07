@@ -1,9 +1,8 @@
 use core::fmt::Debug;
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
-use crate::algebra::{
-    Algebra, Alternative, Associative, Commutative, Composition, PowerAssociative, Real,
-};
+use crate::algebra::{Algebra, Coords};
+use crate::level::{CayleyDickson, Reals};
 
 pub trait Scalar:
     Copy
@@ -18,6 +17,11 @@ pub trait Scalar:
     const ONE: Self;
 }
 
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` has no exact division, so inverses are not available",
+    label = "this needs scalars that can divide",
+    note = "build the algebra over `f32` or `f64` to get `inv()`, e.g. `Octonion<f64>`"
+)]
 pub trait Field: Scalar + Div<Output = Self> {}
 
 macro_rules! scalar {
@@ -29,14 +33,12 @@ macro_rules! scalar {
 
         impl Algebra for $t {
             type Scalar = $t;
-            const DIM: usize = 1;
 
-            fn from_fn(mut f: impl FnMut(usize) -> Self::Scalar) -> Self {
-                f(0)
+            fn from_re(s: Self::Scalar) -> Self {
+                s
             }
 
-            fn coeff(&self, i: usize) -> Self::Scalar {
-                assert!(i == 0, "coefficient index {i} out of range for a scalar");
+            fn re(&self) -> Self::Scalar {
                 *self
             }
 
@@ -53,12 +55,22 @@ macro_rules! scalar {
             }
         }
 
-        impl PowerAssociative for $t {}
-        impl Alternative for $t {}
-        impl Associative for $t {}
-        impl Commutative for $t {}
-        impl Composition for $t {}
-        impl Real for $t {}
+        impl Coords for $t {
+            const DIM: usize = 1;
+
+            fn from_fn(mut f: impl FnMut(usize) -> Self::Scalar) -> Self {
+                f(0)
+            }
+
+            fn coeff(&self, i: usize) -> Self::Scalar {
+                assert!(i == 0, "coefficient index {i} is out of range: a scalar only has index 0");
+                *self
+            }
+        }
+
+        impl CayleyDickson for $t {
+            type Level = Reals;
+        }
     )*};
 }
 

@@ -3,12 +3,18 @@
 
 mod algebra;
 mod cd;
+mod level;
 mod scalar;
 
 pub use algebra::{
-    Algebra, Alternative, Associative, Commutative, Composition, Division, PowerAssociative, Real,
+    Algebra, Alternative, Associative, Commutative, Composition, Coords, Division,
+    PowerAssociative,
 };
 pub use cd::CD;
+pub use level::{
+    AlternativeLevel, AssociativeLevel, Beyond, CayleyDickson, CommutativeLevel, Complexes,
+    CompositionLevel, Level, Octonions, PowerAssociativeLevel, Quaternions, Reals, Sedenions,
+};
 pub use scalar::{Field, Scalar};
 
 pub type Complex<T> = CD<T>;
