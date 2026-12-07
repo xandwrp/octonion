@@ -2,19 +2,32 @@ use core::marker::PhantomData;
 
 use crate::algebra::{Alternative, Associative, Commutative, Composition, Coords, PowerAssociative};
 
+/// A type built by Cayley–Dickson doubling, tagged with how many doublings deep it is.
+///
+/// The [`Level`] decides which law traits the type gets, so the compiler can
+/// say "Octonions are not associative" rather than naming a nested `CD`.
 pub trait CayleyDickson: Coords {
+    /// How many doublings: [`Reals`], [`Complexes`], [`Quaternions`], ...
     type Level: Level;
 }
 
+/// A step on the Cayley–Dickson ladder.
 pub trait Level {
+    /// The step one doubling up.
     type Next: Level;
 }
 
+/// Level 0: the scalars themselves.
 pub struct Reals;
+/// Level 1: 2 coordinates.
 pub struct Complexes;
+/// Level 2: 4 coordinates.
 pub struct Quaternions;
+/// Level 3: 8 coordinates.
 pub struct Octonions;
+/// Level 4: 16 coordinates.
 pub struct Sedenions;
+/// Level 5 and up: 32 coordinates and more. Only power-associativity survives.
 pub struct Beyond<L>(PhantomData<L>);
 
 impl Level for Reals {
@@ -41,6 +54,7 @@ impl<L: Level> Level for Beyond<L> {
     type Next = Beyond<Self>;
 }
 
+/// Levels whose algebras are [`Commutative`](crate::Commutative).
 #[diagnostic::on_unimplemented(
     message = "{Self} are not commutative: `a * b` and `b * a` can give different results",
     label = "this needs `a * b == b * a`, which {Self} do not guarantee",
@@ -48,12 +62,14 @@ impl<L: Level> Level for Beyond<L> {
 )]
 pub trait CommutativeLevel: Level {}
 
+/// Levels whose algebras are [`PowerAssociative`](crate::PowerAssociative).
 #[diagnostic::on_unimplemented(
     message = "{Self} are not power-associative",
     label = "this needs powers of one value to be independent of grouping"
 )]
 pub trait PowerAssociativeLevel: Level {}
 
+/// Levels whose algebras are [`Alternative`](crate::Alternative).
 #[diagnostic::on_unimplemented(
     message = "{Self} are not alternative: even `(a * a) * b` and `a * (a * b)` can give different results",
     label = "this needs products of two values to ignore grouping, which {Self} do not guarantee",
@@ -61,6 +77,7 @@ pub trait PowerAssociativeLevel: Level {}
 )]
 pub trait AlternativeLevel: PowerAssociativeLevel {}
 
+/// Levels whose algebras are [`Associative`](crate::Associative).
 #[diagnostic::on_unimplemented(
     message = "{Self} are not associative: `(a * b) * c` and `a * (b * c)` can give different results",
     label = "this needs any grouping to give the same result, which {Self} do not guarantee",
@@ -69,6 +86,7 @@ pub trait AlternativeLevel: PowerAssociativeLevel {}
 )]
 pub trait AssociativeLevel: AlternativeLevel {}
 
+/// Levels whose algebras are [`Composition`](crate::Composition) algebras.
 #[diagnostic::on_unimplemented(
     message = "{Self} do not preserve the norm: `|a * b|` can differ from `|a| * |b|`, and nonzero values can multiply to zero",
     label = "this needs a multiplicative norm, which {Self} do not have",

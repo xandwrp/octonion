@@ -1,3 +1,5 @@
+#![doc = include_str!("../README.md")]
+#![warn(missing_docs)]
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -25,7 +27,13 @@ pub use level::{
 };
 pub use scalar::{Field, Real, Scalar};
 
+/// Complex numbers: 2 coordinates, commutative and associative.
 pub type Complex<T> = CD<T>;
+/// Quaternions: 4 coordinates, associative but not commutative.
 pub type Quaternion<T> = CD<CD<T>>;
+/// Octonions: 8 coordinates, alternative but not associative. The largest
+/// algebra here with a multiplicative norm and inverses.
 pub type Octonion<T> = CD<CD<CD<T>>>;
+/// Sedenions: 16 coordinates, only power-associative. Nonzero sedenions can
+/// multiply to zero.
 pub type Sedenion<T> = CD<CD<CD<CD<T>>>>;

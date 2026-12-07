@@ -6,11 +6,40 @@ use crate::algebra::{Algebra, Alternative, Associative, Composition, PowerAssoci
 
 type Brand<'id> = PhantomData<fn(&'id ()) -> &'id ()>;
 
+/// A value inside an [`artin`] scope: built only from the scope's two generators,
+/// so every product of `Span`s associates.
+///
+/// The `'id` brand is unique to each call of [`artin`], so values from two
+/// different scopes cannot be mixed. Take the plain value back out with
+/// [`get`](Span::get).
 pub struct Span<'id, A> {
     value: A,
     brand: Brand<'id>,
 }
 
+/// Runs `f` with `a` and `b` wrapped as [`Span`]s that the type system treats as [`Associative`].
+///
+/// By Artin's theorem, the subalgebra an [`Alternative`] algebra generates
+/// from any two elements is associative. So inside the scope, anything built
+/// from `x` and `y` with `+`, `-`, `*`, conjugation, scaling and inverses
+/// can be multiplied without choosing a grouping, and
+/// [`product`](crate::Products::product) works on octonions.
+///
+/// ```
+/// use octonion::*;
+/// let a = Octonion::<i64>::from([1, 2, 0, 0, 3, 0, 0, 1]);
+/// let b = Octonion::<i64>::from([0, 1, 0, -2, 0, 0, 1, 0]);
+/// let w = artin(a, b, |x, y| [x, y, x, x * y].product().get());
+/// assert_eq!(w, a * (b * (a * (a * b))));
+/// ```
+///
+/// The brand keeps spans from escaping or mixing between scopes:
+///
+/// ```compile_fail
+/// use octonion::*;
+/// let a = Octonion::<i64>::basis(1);
+/// artin(a, a, |x, _| artin(a, a, |y, _| x * y));
+/// ```
 pub fn artin<A, R>(a: A, b: A, f: impl for<'id> FnOnce(Span<'id, A>, Span<'id, A>) -> R) -> R
 where
     A: Alternative,
@@ -23,6 +52,7 @@ impl<'id, A> Span<'id, A> {
         Span { value, brand: PhantomData }
     }
 
+    /// The plain value, leaving the scope.
     pub fn get(self) -> A {
         self.value
     }

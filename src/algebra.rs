@@ -3,6 +3,17 @@ use core::ops::{Add, Mul, Neg, Sub};
 
 use crate::scalar::{Field, Real, Scalar};
 
+/// A unital algebra over a [`Scalar`]: values you can add, subtract, negate and multiply.
+///
+/// This is the base trait for every type in the crate. Which laws the
+/// multiplication obeys is said by the marker traits [`Commutative`],
+/// [`Associative`], [`Alternative`], [`PowerAssociative`], [`Composition`]
+/// and [`Division`], and the methods that depend on a law ask for it.
+///
+/// Implementors supply [`from_re`](Algebra::from_re), [`re`](Algebra::re),
+/// [`conj`](Algebra::conj), [`norm_sqr`](Algebra::norm_sqr) and
+/// [`scale`](Algebra::scale); everything else is derived from those and the
+/// operators.
 pub trait Algebra:
     Copy
     + PartialEq
@@ -12,38 +23,97 @@ pub trait Algebra:
     + Neg<Output = Self>
     + Mul<Output = Self>
 {
+    /// The real number type each coordinate is made of.
     type Scalar: Scalar;
 
+    /// The element with real part `s` and every imaginary part zero.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// assert_eq!(Octonion::<i64>::from_re(5), Octonion::from([5, 0, 0, 0, 0, 0, 0, 0]));
+    /// ```
     fn from_re(s: Self::Scalar) -> Self;
+    /// The real part: the coefficient of `1`.
     fn re(&self) -> Self::Scalar;
+    /// The conjugate: the real part kept, every imaginary part negated.
+    ///
+    /// `(a * b).conj() == b.conj() * a.conj()`, and `a * a.conj()` is the real
+    /// number [`norm_sqr`](Algebra::norm_sqr).
     fn conj(self) -> Self;
+    /// The squared Euclidean length: the sum of the squares of every coordinate.
+    ///
+    /// Exact for integer scalars, and needs no square root.
     fn norm_sqr(self) -> Self::Scalar;
+    /// Multiplies every coordinate by `s`. For the built-in types `a * s` and `s * a` do the same.
     fn scale(self, s: Self::Scalar) -> Self;
 
+    /// The additive identity.
     fn zero() -> Self {
         Self::from_re(Self::Scalar::ZERO)
     }
 
+    /// The multiplicative identity, `1`.
     fn one() -> Self {
         Self::from_re(Self::Scalar::ONE)
     }
 
+    /// The imaginary part: `self` with its real part set to zero.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a = Quaternion::<i64>::from([7, 1, 2, 3]);
+    /// assert_eq!(a.im(), Quaternion::from([0, 1, 2, 3]));
+    /// ```
     fn im(self) -> Self {
         self - Self::from_re(self.re())
     }
 
+    /// Whether every coordinate is zero.
     fn is_zero(&self) -> bool {
         *self == Self::zero()
     }
 
+    /// `a * b - b * a`. Zero exactly when `a` and `b` commute.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let i = Quaternion::<i64>::basis(1);
+    /// let j = Quaternion::<i64>::basis(2);
+    /// assert_eq!(i.commutator(j), Quaternion::basis(3).scale(2));
+    /// ```
     fn commutator(self, rhs: Self) -> Self {
         self * rhs - rhs * self
     }
 
+    /// `(a * b) * c - a * (b * c)`. Zero exactly when this triple associates.
+    ///
+    /// Always zero for quaternions and below. For octonions it is zero whenever
+    /// two of the three arguments are equal (alternativity), and usually nonzero
+    /// otherwise.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let e = Octonion::<i64>::basis;
+    /// assert!(!e(1).associator(e(2), e(4)).is_zero());
+    /// assert!(e(1).associator(e(1), e(4)).is_zero());
+    /// ```
     fn associator(self, b: Self, c: Self) -> Self {
         (self * b) * c - self * (b * c)
     }
 
+    /// The two-sided inverse `conj(a) / |a|²`, or `None` for zero.
+    ///
+    /// Only for [`Division`] algebras: real, complex, quaternion and octonion over
+    /// `f32` or `f64`. In an octonion it cancels from either side:
+    /// `a.inv() * (a * b) == b` and `(b * a) * a.inv() == b`.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a = Octonion::<f64>::from([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0]);
+    /// let back = a.inv().unwrap() * a;
+    /// assert!((back - Octonion::one()).norm() < 1e-15);
+    /// assert_eq!(Octonion::<f64>::zero().inv(), None);
+    /// ```
     fn inv(self) -> Option<Self>
     where
         Self: Division,
@@ -56,6 +126,17 @@ pub trait Algebra:
         }
     }
 
+    /// `self` multiplied by itself `n` times; `pow(0)` is `1`.
+    ///
+    /// Only for [`PowerAssociative`] algebras, where powers of one value do not
+    /// depend on grouping, so this can square and multiply.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let e = Octonion::<i64>::basis(6);
+    /// assert_eq!(e.pow(2), -Octonion::one());
+    /// assert_eq!(e.pow(4), Octonion::one());
+    /// ```
     fn pow(self, n: u32) -> Self
     where
         Self: PowerAssociative,
@@ -73,6 +154,9 @@ pub trait Algebra:
         acc
     }
 
+    /// An integer power that may be negative: `powi(-n)` is `inv().pow(n)`.
+    ///
+    /// `None` only when `n` is negative and `self` is zero.
     fn powi(self, n: i32) -> Option<Self>
     where
         Self: Division + PowerAssociative,
@@ -84,6 +168,21 @@ pub trait Algebra:
         }
     }
 
+    /// The cross product of the imaginary parts: `Im(Im(a) * Im(b))`.
+    ///
+    /// On octonions this is the 7-dimensional cross product, on quaternions the
+    /// familiar 3-dimensional one. The result is orthogonal to both inputs, flips
+    /// sign when they swap, and its squared length is
+    /// `|a|²|b|² - (a·b)²` for imaginary `a` and `b`.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a = Octonion::<i64>::from([0, 1, 2, 0, 0, 0, 0, 0]);
+    /// let b = Octonion::<i64>::from([0, 0, 0, 0, 1, 0, 0, 1]);
+    /// let c = a.cross(b);
+    /// assert_eq!((c.dot(a), c.dot(b)), (0, 0));
+    /// assert_eq!(b.cross(a), -c);
+    /// ```
     fn cross(self, rhs: Self) -> Self
     where
         Self: Composition,
@@ -91,6 +190,10 @@ pub trait Algebra:
         (self.im() * rhs.im()).im()
     }
 
+    /// The Euclidean length, `sqrt(norm_sqr)`.
+    ///
+    /// Needs the `std` or `libm` feature. In a [`Composition`] algebra
+    /// `(a * b).norm() == a.norm() * b.norm()`.
     fn norm(self) -> Self::Scalar
     where
         Self::Scalar: Real,
@@ -98,6 +201,8 @@ pub trait Algebra:
         Real::sqrt(self.norm_sqr())
     }
 
+    /// `self` scaled to length 1. Zero comes back as NaN, like `0.0 / 0.0`;
+    /// use [`try_normalize`](Algebra::try_normalize) to catch it.
     fn normalize(self) -> Self
     where
         Self::Scalar: Real,
@@ -105,6 +210,7 @@ pub trait Algebra:
         self.scale(Self::Scalar::ONE / self.norm())
     }
 
+    /// `self` scaled to length 1, or `None` for zero.
     fn try_normalize(self) -> Option<Self>
     where
         Self::Scalar: Real,
@@ -117,6 +223,18 @@ pub trait Algebra:
         }
     }
 
+    /// The exponential, `e^a = e^re (cos|v| + v/|v| sin|v|)` where `v` is the imaginary part.
+    ///
+    /// Any single value generates a copy of the complex numbers, so this is the
+    /// complex exponential along the direction of `v`, and it is defined for every
+    /// [`PowerAssociative`] algebra here, sedenions included.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// use core::f64::consts::PI;
+    /// let e5 = Octonion::<f64>::basis(5);
+    /// assert!(((e5 * PI).exp() + Octonion::one()).norm() < 1e-15);
+    /// ```
     fn exp(self) -> Self
     where
         Self: PowerAssociative,
@@ -129,6 +247,17 @@ pub trait Algebra:
         Self::from_re(e * Real::cos(t)) + v.scale(e * sinc)
     }
 
+    /// The principal logarithm, the inverse of [`exp`](Algebra::exp) with the
+    /// imaginary part's length in `[0, π]`.
+    ///
+    /// A negative real number has no preferred imaginary direction, so its
+    /// logarithm points along `e1`: `ln(-1) = π e1`.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a = Octonion::<f64>::from([1.0, -2.0, 0.5, 0.0, 3.0, 0.0, 1.0, 0.0]);
+    /// assert!((a.ln().exp() - a).norm() < 1e-12);
+    /// ```
     fn ln(self) -> Self
     where
         Self: Coords + PowerAssociative,
@@ -149,6 +278,13 @@ pub trait Algebra:
         }
     }
 
+    /// A real power, `exp(s * ln(a))`. Zero to any power gives zero.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a = Octonion::<f64>::from([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0]);
+    /// assert!((a.powf(0.5).pow(2) - a).norm() < 1e-12);
+    /// ```
     fn powf(self, s: Self::Scalar) -> Self
     where
         Self: Coords + PowerAssociative,
@@ -161,12 +297,29 @@ pub trait Algebra:
     }
 }
 
+/// An [`Algebra`] with a fixed number of real coordinates, one per basis unit.
+///
+/// Coordinate `0` is the real part and coordinate `n` is the coefficient of
+/// `e_n`. For octonions that is the order of `[T; 8]`, which
+/// `From` converts to and from.
 pub trait Coords: Algebra {
+    /// How many coordinates: 1, 2, 4, 8, 16, ...
     const DIM: usize;
 
+    /// Builds a value from its coordinates, calling `f(0)` to `f(DIM - 1)` in order.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a = Octonion::<i64>::from_fn(|i| i as i64);
+    /// assert_eq!(a, Octonion::from([0, 1, 2, 3, 4, 5, 6, 7]));
+    /// ```
     fn from_fn(f: impl FnMut(usize) -> Self::Scalar) -> Self;
+    /// Coordinate `i`. Panics if `i >= DIM`.
     fn coeff(&self, i: usize) -> Self::Scalar;
 
+    /// The Euclidean inner product: the sum of the products of matching coordinates.
+    ///
+    /// Equal to `(a * b.conj()).re()`, and exact for integer scalars.
     fn dot(self, rhs: Self) -> Self::Scalar {
         let mut acc = Self::Scalar::ZERO;
         for i in 0..Self::DIM {
@@ -175,6 +328,15 @@ pub trait Coords: Algebra {
         acc
     }
 
+    /// The basis unit `e_n`: `1` when `n` is 0, otherwise an imaginary unit that squares to `-1`.
+    /// Panics if `n >= DIM`.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let e = Octonion::<i64>::basis;
+    /// assert_eq!(e(1) * e(2), e(3));
+    /// assert_eq!(e(2) * e(1), -e(3));
+    /// ```
     fn basis(n: usize) -> Self {
         assert!(
             n < Self::DIM,
@@ -185,6 +347,10 @@ pub trait Coords: Algebra {
     }
 }
 
+/// Powers of a single value do not depend on grouping: `(a * a) * a == a * (a * a)`.
+///
+/// True for every Cayley–Dickson algebra, sedenions included. Unlocks
+/// [`pow`](Algebra::pow), [`exp`](Algebra::exp) and [`ln`](Algebra::ln).
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not known to be power-associative",
     label = "powers of a single value may depend on grouping here",
@@ -192,6 +358,10 @@ pub trait Coords: Algebra {
 )]
 pub trait PowerAssociative: Algebra {}
 
+/// Any product built from two values ignores grouping.
+///
+/// True up to octonions. In particular `(a * a) * b == a * (a * b)` and
+/// `(a * b) * b == a * (b * b)`. Sedenions lose it.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not known to be alternative",
     label = "`(a * a) * b` and `a * (a * b)` may differ here",
@@ -199,6 +369,10 @@ pub trait PowerAssociative: Algebra {}
 )]
 pub trait Alternative: PowerAssociative {}
 
+/// Every product ignores grouping: `(a * b) * c == a * (b * c)`.
+///
+/// True up to quaternions, and inside an [`artin`](crate::artin) scope. Unlocks
+/// [`Products::product`](crate::Products::product) and `Iterator::product`.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not known to be associative",
     label = "`(a * b) * c` and `a * (b * c)` may differ here",
@@ -206,6 +380,7 @@ pub trait Alternative: PowerAssociative {}
 )]
 pub trait Associative: Alternative {}
 
+/// Order does not matter: `a * b == b * a`. True for reals and complex numbers only.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not known to be commutative",
     label = "`a * b` and `b * a` may differ here",
@@ -213,6 +388,10 @@ pub trait Associative: Alternative {}
 )]
 pub trait Commutative: Algebra {}
 
+/// The norm multiplies: `|a * b| == |a| * |b|`, so nonzero values never multiply to zero.
+///
+/// True up to octonions. Unlocks [`cross`](Algebra::cross), and with a
+/// [`Field`] scalar, [`Division`].
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not known to preserve the norm",
     label = "`|a * b|` may differ from `|a| * |b|` here, and nonzero values may multiply to zero",
@@ -220,6 +399,11 @@ pub trait Commutative: Algebra {}
 )]
 pub trait Composition: Algebra {}
 
+/// Every nonzero value has an inverse: a [`Composition`] algebra over a scalar
+/// that can divide.
+///
+/// Implemented automatically. Unlocks [`inv`](Algebra::inv),
+/// [`powi`](Algebra::powi) and the `/` operator between two values.
 pub trait Division: Composition<Scalar: Field> {}
 
 impl<A: Composition<Scalar: Field>> Division for A {}

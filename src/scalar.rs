@@ -4,6 +4,11 @@ use core::ops::{Add, Div, Mul, Neg, Sub};
 use crate::algebra::{Algebra, Coords};
 use crate::level::{CayleyDickson, Reals};
 
+/// A real number type for coordinates: `f32`, `f64`, or a signed integer.
+///
+/// Integer scalars give exact arithmetic, which is how the crate's own tests
+/// check identities like Moufang's without rounding. Overflow behaves like the
+/// integer type itself.
 pub trait Scalar:
     Copy
     + PartialEq
@@ -13,10 +18,13 @@ pub trait Scalar:
     + Mul<Output = Self>
     + Neg<Output = Self>
 {
+    /// Zero.
     const ZERO: Self;
+    /// One.
     const ONE: Self;
 }
 
+/// A [`Scalar`] with exact division: `f32` and `f64`. Needed for inverses.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` has no exact division, so inverses are not available",
     label = "this needs scalars that can divide",
@@ -88,19 +96,32 @@ scalar! {
 impl Field for f32 {}
 impl Field for f64 {}
 
+/// A [`Field`] with a square root and transcendental functions, for
+/// [`norm`](crate::Algebra::norm), [`exp`](crate::Algebra::exp) and
+/// [`ln`](crate::Algebra::ln).
+///
+/// `f32` and `f64` get it from the standard library with the `std` feature
+/// (on by default), or from the `libm` crate with the `libm` feature.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` has no square root, exponential or logarithm here",
     label = "this needs real-valued scalars with transcendental functions",
     note = "use `f32` or `f64`, with the `std` feature (on by default) or the `libm` feature under `no_std`"
 )]
 pub trait Real: Field + PartialOrd {
+    /// π.
     const PI: Self;
 
+    /// Square root.
     fn sqrt(self) -> Self;
+    /// `e` to the power `self`.
     fn exp(self) -> Self;
+    /// Natural logarithm.
     fn ln(self) -> Self;
+    /// Sine, in radians.
     fn sin(self) -> Self;
+    /// Cosine, in radians.
     fn cos(self) -> Self;
+    /// The angle of the point `(x, self)`, in `[-π, π]`.
     fn atan2(self, x: Self) -> Self;
 }
 

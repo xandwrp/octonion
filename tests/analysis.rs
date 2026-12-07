@@ -53,7 +53,7 @@ fn pow_matches_repeated_products() {
     let mut want = Octonion::one();
     for n in 0..10 {
         assert!(close(a.pow(n), want));
-        want = want * a;
+        want *= a;
     }
     assert!(close(a.powi(-3).unwrap() * a.pow(3), Octonion::one()));
     assert!(close(a.powf(3.0), a.pow(3)));

@@ -1,65 +1,130 @@
 # octonion
 
-Octonion-style objects in pure Rust.
+Octonions for Rust, plus the rest of the Cayley–Dickson family (complex numbers, quaternions, sedenions), with the type system tracking exactly which algebraic laws each one keeps.
 
-## What an octonion is
+`no_std`, `#![forbid(unsafe_code)]`, no required dependencies.
 
-An octonion is 8 scalars:
+```rust
+use octonion::*;
 
-```text
-[ r, i1, i2, i3, i4, i5, i6, i7 ]
+let a: Octonion<f64> = Octonion::from([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0]);
+let e3 = Octonion::<f64>::basis(3);
+
+let b = 2.0 * a * e3 + a / 4.0;
+println!("{b}");
+assert!((a.ln().exp() - a).norm() < 1e-12);
+assert!(((a * e3) / e3 - a).norm() < 1e-12);
 ```
 
-`r` is the real part. `i1..i7` are seven imaginary parts, each attached to its own basis unit `e1..e7`. In memory it is just `[T; 8]`. Everything interesting is in how two of them multiply.
+## The family
 
-It is the next step in a fixed chain of types, each made by pairing two of the previous one:
+| Type | Scalars | Commutative | Associative | Alternative | Norm multiplies | Division |
+|---|---|---|---|---|---|---|
+| `T` (real) | 1 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `Complex<T>` | 2 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `Quaternion<T>` | 4 | ❌ | ✅ | ✅ | ✅ | ✅ |
+| `Octonion<T>` | 8 | ❌ | ❌ | ✅ | ✅ | ✅ |
+| `Sedenion<T>` | 16 | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-| Type | Scalars | Built from |
+Each is the previous one doubled: `Octonion<T>` is `CD<Quaternion<T>>`, a pair of quaternions. Each row is a trait (`Commutative`, `Associative`, `Alternative`, `Composition`, `Division`), implemented only where the law really holds, so generic code states what it needs and the compiler checks it. Asking for a law an algebra does not have is a compile error that says why:
+
+```text
+error[E0277]: Octonions are not associative: `(a * b) * c` and `a * (b * c)` can give different results
+   = note: choose the grouping yourself with `xs.product_with(Bracketing::Left)`, `Bracketing::Right`, `Bracketing::Balanced` or a `Tree`
+   = note: or work inside `artin(a, b, |x, y| ...)`: anything built from just two values associates there
+```
+
+Scalars can be `f32`, `f64` or any signed integer. Integer octonions are exact, which makes them the right tool for checking identities.
+
+## The multiplication table
+
+`e0 = 1`, every `e_n` squares to `-1`, and distinct units multiply along these seven oriented lines of the Fano plane:
+
+```text
+(1 2 3)  (1 4 5)  (1 7 6)  (2 4 6)  (2 5 7)  (3 4 7)  (3 6 5)
+```
+
+`(a b c)` means `e_a e_b = e_c`, `e_b e_c = e_a`, `e_c e_a = e_b`, and reversing any pair flips the sign. This is the table Cayley–Dickson doubling produces with `(a, b)(c, d) = (ac - d̄b, da + bc̄)`, and the one on Wikipedia's octonion page. It is pinned by a test.
+
+|     | e1 | e2 | e3 | e4 | e5 | e6 | e7 |
+|---|---|---|---|---|---|---|---|
+| **e1** | -1 | e3 | -e2 | e5 | -e4 | -e7 | e6 |
+| **e2** | -e3 | -1 | e1 | e6 | e7 | -e4 | -e5 |
+| **e3** | e2 | -e1 | -1 | e7 | -e6 | e5 | -e4 |
+| **e4** | -e5 | -e6 | -e7 | -1 | e1 | e2 | e3 |
+| **e5** | e4 | -e7 | e6 | -e1 | -1 | -e3 | e2 |
+| **e6** | e7 | e4 | -e5 | -e2 | e3 | -1 | -e1 |
+| **e7** | -e6 | e5 | e4 | -e3 | -e2 | e1 | -1 |
+
+## What you get
+
+- **Arithmetic**: `+ - *`, scalar `*` and `/` from either side, `a / b` (that is `a * b⁻¹`) for division algebras, all the compound assignments, `Sum`, and `Product` only where the algebra is associative.
+- **Structure**: `conj`, `re`, `im`, `norm_sqr`, `norm`, `normalize`, `inv`, `dot`, `cross` (the 7D cross product on octonions, the 3D one on quaternions), `commutator`, `associator`.
+- **Analysis**: `exp`, `ln`, `powf`, `pow`, `powi`. These are well defined for every power-associative algebra here, sedenions included.
+- **Coordinates**: `From<[T; 8]>` and back, `basis(n)`, `coeff(i)`, `from_fn`. The layout is `#[repr(C)]` and matches `[T; 8]`.
+- **Formatting**: `Display` prints `1 + 2e₁ - e₃ - 3e₇`, `{:#}` prints `1 + 2*e1 - e3 - 3*e7`, and `Debug` prints `Octonion[1, 2, 0, -1, 0, 0, 0, -3]`.
+
+```rust
+use octonion::*;
+
+let x = Octonion::<i64>::from([0, 1, 2, 0, 0, 0, 0, 0]);
+let y = Octonion::<i64>::from([0, 0, 0, 0, 1, 0, 0, 1]);
+let z = x.cross(y);
+assert_eq!(z.dot(x), 0);
+assert_eq!(z.dot(y), 0);
+assert_eq!(x.to_string(), "e₁ + 2e₂");
+```
+
+## Grouping is data
+
+With three or more distinct octonions, `(a * b) * c` and `a * (b * c)` are genuinely different values, not rounding noise. So the crate makes you say which grouping you mean:
+
+```rust
+use octonion::*;
+
+let e = Octonion::<i64>::basis;
+let xs = [e(1), e(2), e(4)];
+
+let left = xs.product_with(Bracketing::Left).unwrap();
+let right = xs.product_with(Bracketing::Right).unwrap();
+assert_eq!(left, -right);
+
+let custom = xs.product_with(Tree::parse("(a (b c))").unwrap()).unwrap();
+assert_eq!(custom, right);
+
+assert_eq!(Tree::count(5), 14);
+for shape in Tree::all(3) {
+    println!("{shape} = {}", xs.product_with(shape).unwrap());
+}
+```
+
+`Tree` is a bracketing shape: parse it from text, build it from split points, enumerate all Catalan-many of them, or print it back.
+
+Anything built from only two octonions does associate (Artin's theorem). `artin` gives you a scope where the type system knows that, so the plain `.product()` works again:
+
+```rust
+use octonion::*;
+
+let a = Octonion::<i64>::from([1, 2, 0, 0, 3, 0, 0, 1]);
+let b = Octonion::<i64>::from([0, 1, 0, -2, 0, 0, 1, 0]);
+let p = artin(a, b, |x, y| [x, y, x * y, y, x].product().get());
+assert_eq!(p, (((a * b) * (a * b)) * b) * a);
+```
+
+## Features
+
+| Feature | Default | What it does |
 |---|---|---|
-| real | 1 | - |
-| complex | 2 | 2 reals |
-| quaternion | 4 | 2 complex |
-| octonion | 8 | 2 quaternions |
+| `std` | yes | `norm`, `normalize`, `exp`, `ln`, `powf` via the standard library's float functions |
+| `libm` | no | the same functions under `no_std`, via the `libm` crate |
 
-Each step up gains room and loses a guarantee. The octonion is the last step that still has a working division.
+With neither, everything except those functions still works, and calling one tells you which feature to turn on.
 
-## What it does like a vector
+## What octonions are not
 
-Addition, subtraction, negation and scaling by a scalar are component-wise. If you only ever add octonions, you have an 8-wide vector.
+- **Not a rotation type.** Unit quaternions compose into 3D rotations because they associate. Unit octonions do not form a group under multiplication, so they do not compose the same way.
+- **Not a matrix.** No 8×8 matrix reproduces octonion multiplication for all pairs, because matrix multiplication always associates.
 
-## Multiplication
+## License
 
-Multiplying two octonions is bilinear: every component of the left side multiplies every component of the right side, and a fixed 8x8 table says where each product lands and with what sign. The table follows three rules:
-
-- `1` is the identity.
-- Every imaginary unit squares to `-1`: `e_n * e_n = -1`.
-- Two different imaginary units multiply to a third one, signed: `e_a * e_b = ±e_c`, and swapping them flips the sign: `e_b * e_a = -(e_a * e_b)`.
-
-The seven units sort into seven triples where each pair produces the third. Which triples, and which direction is positive, is a convention. This crate picks one and documents it, and the results are only comparable between code using the same convention.
-
-## What you keep
-
-- **Conjugate**: negate the seven imaginary parts.
-- **Norm**: square root of the sum of squares of all 8 parts, the same as an 8D vector length.
-- **Norm is multiplicative**: `|a * b| == |a| * |b|`. Multiplying unit octonions always gives a unit octonion.
-- **Inverse**: every non-zero octonion has one, `a⁻¹ = conj(a) / |a|²`, and it cancels from either side: `a⁻¹ * (a * b) == b` and `(b * a) * a⁻¹ == b`.
-- **Powers are well defined**: `a * a * a` gives the same result however you group it, so `pow(n)` means one thing.
-- **Two values always associate**: any expression built from only two distinct octonions (and their conjugates and inverses) gives the same result regardless of parentheses.
-
-## What you lose
-
-- **Order matters**: `a * b != b * a` in general. Quaternions already have this.
-- **Grouping matters**: `(a * b) * c != a * (b * c)` in general, once three distinct values are involved. This is new at the octonion level and is the main thing to design around.
-
-The grouping difference is not rounding error. It holds with exact integer parts and the two groupings give genuinely different octonions. Treat the parenthesization of a product of three or more values as part of your data, just like the order of the values. Things that silently pick a grouping for you, such as folding an iterator into a product, are the place bugs come from.
-
-## What it is not
-
-- **Not a drop-in rotation type.** Quaternions represent 3D rotations because composing them is associative. Octonions are not, so unit octonions do not compose into a rotation group the same way.
-- **Not a matrix.** No 8x8 matrix reproduces octonion multiplication for every pair of values at once, because matrix multiplication is always associative.
-
-## Useful as a primitive for
-
-- **7D cross product**: for two octonions with zero real part, the imaginary part of `a * b` is their 7-dimensional cross product. 3 and 7 are the only dimensions where a cross product like this exists.
-- **Unit 7-sphere**: unit octonions are points on the 7-sphere and stay there under multiplication and inversion.
-- **Non-associative structures**: a concrete, well-behaved test case for any system where the grouping of operations changes the outcome.
+MIT

@@ -2,17 +2,38 @@ use core::fmt;
 
 use crate::algebra::{Algebra, Associative};
 
+/// The most values one [`Tree`] can group. The named shapes in [`Bracketing`] have no limit.
 pub const MAX_OPERANDS: usize = 64;
 
+/// How to group a product of several values.
+///
+/// In a non-associative algebra the grouping changes the answer, so
+/// [`Products::product_with`] takes one of these.
+///
+/// ```
+/// use octonion::*;
+/// let e = Octonion::<i64>::basis;
+/// let xs = [e(1), e(2), e(4)];
+/// assert_eq!(xs.product_with(Bracketing::Left), Ok((e(1) * e(2)) * e(4)));
+/// assert_eq!(xs.product_with(Bracketing::Right), Ok(e(1) * (e(2) * e(4))));
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Bracketing {
+    /// `((a b) c) d`: a running product, the way `Iterator::reduce` folds.
     Left,
+    /// `a (b (c d))`.
     Right,
+    /// `(a b) (c d)`: halves, recursively. The shallowest tree.
     Balanced,
+    /// Any explicit shape.
     Tree(Tree),
 }
 
 impl Bracketing {
+    /// The explicit [`Tree`] this grouping gives for `operands` values.
+    ///
+    /// Panics if `operands` is 0 or above [`MAX_OPERANDS`], or if this is a
+    /// `Tree` for a different count.
     pub fn tree(self, operands: usize) -> Tree {
         match self {
             Bracketing::Left => Tree::left(operands),
@@ -36,6 +57,20 @@ impl From<Tree> for Bracketing {
     }
 }
 
+/// A bracketing of `n` values: a full binary tree with `n` leaves, stored inline with no allocation.
+///
+/// Make one from text with [`parse`](Tree::parse), from split points with
+/// [`from_splits`](Tree::from_splits), by name with [`left`](Tree::left),
+/// [`right`](Tree::right) and [`balanced`](Tree::balanced), or enumerate them
+/// with [`all`](Tree::all). `Display` writes it back as text.
+///
+/// ```
+/// use octonion::*;
+/// let t = Tree::parse("((a b) (c d))").unwrap();
+/// assert_eq!(t, Tree::balanced(4));
+/// assert_eq!(t.to_string(), "((a b) (c d))");
+/// assert_eq!(Tree::all(4).count(), 5);
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Tree {
     splits: [u8; MAX_OPERANDS - 1],
@@ -43,31 +78,47 @@ pub struct Tree {
 }
 
 impl Tree {
+    /// How many values this tree groups.
     pub fn operands(&self) -> usize {
         self.len as usize + 1
     }
 
+    /// The split points in preorder: for each internal node, how many values go to its left side.
+    ///
+    /// `((a b) c)` is `[2, 1]`; `(a (b c))` is `[1, 1]`. Feeding these to
+    /// [`from_splits`](Tree::from_splits) gives the same tree back.
     pub fn splits(&self) -> impl ExactSizeIterator<Item = usize> + '_ {
         self.splits[..self.len as usize].iter().map(|&k| k as usize)
     }
 
+    /// `((a b) c) ...`. Panics if `operands` is 0 or above [`MAX_OPERANDS`].
     pub fn left(operands: usize) -> Tree {
         Tree::build(operands, |m| m - 1)
     }
 
+    /// `a (b (c ...))`. Panics if `operands` is 0 or above [`MAX_OPERANDS`].
     pub fn right(operands: usize) -> Tree {
         Tree::build(operands, |_| 1)
     }
 
+    /// Halves, recursively; the left half takes the smaller share. Panics if `operands` is 0 or above [`MAX_OPERANDS`].
     pub fn balanced(operands: usize) -> Tree {
         Tree::build(operands, |m| m / 2)
     }
 
+    /// How many bracketings `operands` values have: the Catalan number `C(operands - 1)`.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// assert_eq!(Tree::count(4), 5);
+    /// assert_eq!(Tree::count(10), 4862);
+    /// ```
     pub fn count(operands: usize) -> u128 {
         check_operands(operands);
         CATALAN[operands - 1]
     }
 
+    /// The bracketing at position `index` in the order [`all`](Tree::all) visits them, or `None` past the end.
     pub fn nth(operands: usize, index: u128) -> Option<Tree> {
         if index >= Tree::count(operands) {
             return None;
@@ -77,10 +128,18 @@ impl Tree {
         Some(t)
     }
 
+    /// Every bracketing of `operands` values, each exactly once.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let shapes: Vec<String> = Tree::all(3).map(|t| t.to_string()).collect();
+    /// assert_eq!(shapes, ["(a (b c))", "((a b) c)"]);
+    /// ```
     pub fn all(operands: usize) -> Trees {
         Trees { operands, next: 0, end: Tree::count(operands) }
     }
 
+    /// Rebuilds a tree from the preorder split points [`splits`](Tree::splits) returns.
     pub fn from_splits(splits: &[usize]) -> Result<Tree, BracketError> {
         if splits.len() >= MAX_OPERANDS {
             return Err(BracketError::TooMany);
@@ -93,6 +152,18 @@ impl Tree {
         Ok(t)
     }
 
+    /// Reads a bracketing like `((a b) c)`.
+    ///
+    /// Each pair of parentheses holds exactly two items; an item is any run of
+    /// characters other than whitespace and parentheses, so `((x y) z)` and
+    /// `((1 2) 3)` read the same. Errors say what is wrong and where.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// assert_eq!(Tree::parse("(a (b c))").unwrap(), Tree::right(3));
+    /// let err = Tree::parse("(a b c)").unwrap_err();
+    /// assert_eq!(err.to_string(), "the parentheses at column 1 hold more than two items; nest them in pairs, like `((a b) c)`");
+    /// ```
     pub fn parse(s: &str) -> Result<Tree, BracketError> {
         let mut p = Parser { s: s.as_bytes(), at: 0, tree: Tree::empty(1), leaves: 0, groups: 0 };
         p.skip_ws();
@@ -174,6 +245,7 @@ fn unrank(size: usize, mut index: u128, out: &mut [u8], pos: usize) -> usize {
     unreachable!()
 }
 
+/// The iterator [`Tree::all`] returns.
 pub struct Trees {
     operands: usize,
     next: u128,
@@ -314,18 +386,59 @@ fn write_tree(
     f.write_str(")")
 }
 
+/// Why a bracketing could not be built or applied. `Display` says how to fix it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum BracketError {
+    /// No values, or empty text.
     Empty,
+    /// More than [`MAX_OPERANDS`] values in one [`Tree`].
     TooMany,
-    Mismatch { tree: usize, given: usize },
-    BadSplit { index: usize, split: usize, size: usize },
-    Unclosed { at: usize },
-    UnexpectedClose { at: usize },
-    EmptyGroup { at: usize },
-    SingleItem { at: usize },
-    ExtraItem { at: usize },
-    Trailing { at: usize },
+    /// A [`Tree`] was applied to a different number of values than it groups.
+    Mismatch {
+        /// How many values the tree groups.
+        tree: usize,
+        /// How many values were given.
+        given: usize,
+    },
+    /// A split point in [`Tree::from_splits`] does not divide its group.
+    BadSplit {
+        /// Position in the split list.
+        index: usize,
+        /// The offending split.
+        split: usize,
+        /// The size of the group it was meant to divide.
+        size: usize,
+    },
+    /// A `(` is never closed.
+    Unclosed {
+        /// Byte offset of the `(`.
+        at: usize,
+    },
+    /// A `)` with no `(` to close.
+    UnexpectedClose {
+        /// Byte offset of the `)`.
+        at: usize,
+    },
+    /// `()` with nothing inside.
+    EmptyGroup {
+        /// Byte offset of the `(`.
+        at: usize,
+    },
+    /// Parentheses around a single item.
+    SingleItem {
+        /// Byte offset of the `(`.
+        at: usize,
+    },
+    /// Parentheses around three or more items.
+    ExtraItem {
+        /// Byte offset of the `(`.
+        at: usize,
+    },
+    /// Text left over after the bracketing ended.
+    Trailing {
+        /// Byte offset where the extra text starts.
+        at: usize,
+    },
 }
 
 impl fmt::Display for BracketError {
@@ -382,9 +495,19 @@ impl fmt::Display for BracketError {
 
 impl core::error::Error for BracketError {}
 
+/// Products of a slice of values with an explicit grouping.
+///
+/// Implemented for `[A]`, so it works on arrays, slices and `Vec`s.
 pub trait Products<A> {
+    /// The product grouped as `bracketing` says. An empty slice gives `1`.
+    ///
+    /// Fails only when a [`Tree`] groups a different number of values than the slice holds.
     fn product_with(&self, bracketing: impl Into<Bracketing>) -> Result<A, BracketError>;
 
+    /// The product, for algebras where grouping cannot matter. An empty slice gives `1`.
+    ///
+    /// On octonions this does not compile; use
+    /// [`product_with`](Products::product_with), or an [`artin`](crate::artin) scope.
     fn product(&self) -> A
     where
         A: Associative;

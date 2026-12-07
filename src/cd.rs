@@ -6,6 +6,16 @@ use crate::level::{CayleyDickson, Level};
 use crate::scalar::Scalar;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+/// One Cayley–Dickson doubling: a pair `(a, b)` of the algebra below, standing for `a + b·ℓ`
+/// with a new unit `ℓ` that squares to `-1`.
+///
+/// Multiplication is `(a, b)(c, d) = (ac - d̄b, da + bc̄)`. You will usually
+/// use it through the aliases [`Complex`](crate::Complex),
+/// [`Quaternion`](crate::Quaternion), [`Octonion`](crate::Octonion) and
+/// [`Sedenion`](crate::Sedenion) rather than by name.
+///
+/// `#[repr(C)]`, so `Octonion<f32>` has exactly the layout of `[f32; 8]`, in
+/// the coordinate order of [`Coords`].
 #[repr(C)]
 pub struct CD<T>(pub T, pub T);
 

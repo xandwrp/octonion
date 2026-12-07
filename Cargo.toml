@@ -1,12 +1,12 @@
 [package]
 name = "octonion"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 authors = ["xandwr"]
-description = "Minimal, dependency-free, no_std octonion algebra"
+description = "Octonions, quaternions and the whole Cayley-Dickson family, with the algebraic laws each one keeps tracked in the type system. no_std, no unsafe."
 documentation = "https://docs.rs/octonion"
 readme = "README.md"
-repository = "https://github.com/xander/octonion"
+repository = "https://github.com/xandwrp/octonion"
 license = "MIT"
 keywords = ["octonion", "algebra", "math", "quaternion", "no_std"]
 categories = ["mathematics", "no-std", "science"]
