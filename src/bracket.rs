@@ -1,0 +1,443 @@
+use core::fmt;
+
+use crate::algebra::{Algebra, Associative};
+
+pub const MAX_OPERANDS: usize = 64;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Bracketing {
+    Left,
+    Right,
+    Balanced,
+    Tree(Tree),
+}
+
+impl Bracketing {
+    pub fn tree(self, operands: usize) -> Tree {
+        match self {
+            Bracketing::Left => Tree::left(operands),
+            Bracketing::Right => Tree::right(operands),
+            Bracketing::Balanced => Tree::balanced(operands),
+            Bracketing::Tree(t) => {
+                assert!(
+                    t.operands() == operands,
+                    "{}",
+                    BracketError::Mismatch { tree: t.operands(), given: operands }
+                );
+                t
+            }
+        }
+    }
+}
+
+impl From<Tree> for Bracketing {
+    fn from(t: Tree) -> Self {
+        Bracketing::Tree(t)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Tree {
+    splits: [u8; MAX_OPERANDS - 1],
+    len: u8,
+}
+
+impl Tree {
+    pub fn operands(&self) -> usize {
+        self.len as usize + 1
+    }
+
+    pub fn splits(&self) -> impl ExactSizeIterator<Item = usize> + '_ {
+        self.splits[..self.len as usize].iter().map(|&k| k as usize)
+    }
+
+    pub fn left(operands: usize) -> Tree {
+        Tree::build(operands, |m| m - 1)
+    }
+
+    pub fn right(operands: usize) -> Tree {
+        Tree::build(operands, |_| 1)
+    }
+
+    pub fn balanced(operands: usize) -> Tree {
+        Tree::build(operands, |m| m / 2)
+    }
+
+    pub fn count(operands: usize) -> u128 {
+        check_operands(operands);
+        CATALAN[operands - 1]
+    }
+
+    pub fn nth(operands: usize, index: u128) -> Option<Tree> {
+        if index >= Tree::count(operands) {
+            return None;
+        }
+        let mut t = Tree::empty(operands);
+        unrank(operands, index, &mut t.splits, 0);
+        Some(t)
+    }
+
+    pub fn all(operands: usize) -> Trees {
+        Trees { operands, next: 0, end: Tree::count(operands) }
+    }
+
+    pub fn from_splits(splits: &[usize]) -> Result<Tree, BracketError> {
+        if splits.len() >= MAX_OPERANDS {
+            return Err(BracketError::TooMany);
+        }
+        let mut t = Tree::empty(splits.len() + 1);
+        for (slot, &k) in t.splits.iter_mut().zip(splits) {
+            *slot = k.min(u8::MAX as usize) as u8;
+        }
+        validate(splits, splits.len() + 1, 0)?;
+        Ok(t)
+    }
+
+    pub fn parse(s: &str) -> Result<Tree, BracketError> {
+        let mut p = Parser { s: s.as_bytes(), at: 0, tree: Tree::empty(1), leaves: 0, groups: 0 };
+        p.skip_ws();
+        if p.at == p.s.len() {
+            return Err(BracketError::Empty);
+        }
+        p.item()?;
+        p.skip_ws();
+        if p.at < p.s.len() {
+            return Err(BracketError::Trailing { at: p.at });
+        }
+        p.tree.len = (p.leaves - 1) as u8;
+        Ok(p.tree)
+    }
+
+    fn empty(operands: usize) -> Tree {
+        Tree { splits: [0; MAX_OPERANDS - 1], len: (operands - 1) as u8 }
+    }
+
+    fn build(operands: usize, rule: impl Fn(usize) -> usize + Copy) -> Tree {
+        check_operands(operands);
+        let mut t = Tree::empty(operands);
+        build(operands, rule, &mut t.splits, 0);
+        t
+    }
+}
+
+fn check_operands(operands: usize) {
+    assert!(operands >= 1, "{}", BracketError::Empty);
+    assert!(operands <= MAX_OPERANDS, "{}", BracketError::TooMany);
+}
+
+fn build(size: usize, rule: impl Fn(usize) -> usize + Copy, out: &mut [u8], pos: usize) -> usize {
+    if size == 1 {
+        return pos;
+    }
+    let k = rule(size);
+    out[pos] = k as u8;
+    let pos = build(k, rule, out, pos + 1);
+    build(size - k, rule, out, pos)
+}
+
+fn validate(splits: &[usize], size: usize, pos: usize) -> Result<usize, BracketError> {
+    if size == 1 {
+        return Ok(pos);
+    }
+    let k = splits[pos];
+    if k == 0 || k >= size {
+        return Err(BracketError::BadSplit { index: pos, split: k, size });
+    }
+    let pos = validate(splits, k, pos + 1)?;
+    validate(splits, size - k, pos)
+}
+
+const CATALAN: [u128; MAX_OPERANDS] = {
+    let mut c = [1u128; MAX_OPERANDS];
+    let mut i = 0;
+    while i + 1 < MAX_OPERANDS {
+        c[i + 1] = c[i] * 2 * (2 * i as u128 + 1) / (i as u128 + 2);
+        i += 1;
+    }
+    c
+};
+
+fn unrank(size: usize, mut index: u128, out: &mut [u8], pos: usize) -> usize {
+    if size == 1 {
+        return pos;
+    }
+    for k in 1..size {
+        let right = CATALAN[size - k - 1];
+        let here = CATALAN[k - 1] * right;
+        if index < here {
+            out[pos] = k as u8;
+            let pos = unrank(k, index / right, out, pos + 1);
+            return unrank(size - k, index % right, out, pos);
+        }
+        index -= here;
+    }
+    unreachable!()
+}
+
+pub struct Trees {
+    operands: usize,
+    next: u128,
+    end: u128,
+}
+
+impl Iterator for Trees {
+    type Item = Tree;
+
+    fn next(&mut self) -> Option<Tree> {
+        if self.next >= self.end {
+            return None;
+        }
+        let t = Tree::nth(self.operands, self.next);
+        self.next += 1;
+        t
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let left = self.end - self.next;
+        match usize::try_from(left) {
+            Ok(n) => (n, Some(n)),
+            Err(_) => (usize::MAX, None),
+        }
+    }
+}
+
+struct Parser<'a> {
+    s: &'a [u8],
+    at: usize,
+    tree: Tree,
+    leaves: usize,
+    groups: usize,
+}
+
+impl Parser<'_> {
+    fn skip_ws(&mut self) {
+        while self.at < self.s.len() && self.s[self.at].is_ascii_whitespace() {
+            self.at += 1;
+        }
+    }
+
+    fn peek(&mut self) -> Option<u8> {
+        self.skip_ws();
+        self.s.get(self.at).copied()
+    }
+
+    fn item(&mut self) -> Result<usize, BracketError> {
+        match self.peek() {
+            None => Err(BracketError::Empty),
+            Some(b')') => Err(BracketError::UnexpectedClose { at: self.at }),
+            Some(b'(') => self.group(),
+            Some(_) => self.atom(),
+        }
+    }
+
+    fn atom(&mut self) -> Result<usize, BracketError> {
+        while self.at < self.s.len() && !matches!(self.s[self.at], b'(' | b')') && !self.s[self.at].is_ascii_whitespace() {
+            self.at += 1;
+        }
+        self.leaves += 1;
+        if self.leaves > MAX_OPERANDS {
+            return Err(BracketError::TooMany);
+        }
+        Ok(1)
+    }
+
+    fn group(&mut self) -> Result<usize, BracketError> {
+        let open = self.at;
+        self.at += 1;
+        if self.groups == MAX_OPERANDS - 1 {
+            return Err(BracketError::TooMany);
+        }
+        let slot = self.groups;
+        self.groups += 1;
+        match self.peek() {
+            None => return Err(BracketError::Unclosed { at: open }),
+            Some(b')') => return Err(BracketError::EmptyGroup { at: open }),
+            _ => {}
+        }
+        let left = self.item()?;
+        match self.peek() {
+            None => return Err(BracketError::Unclosed { at: open }),
+            Some(b')') => return Err(BracketError::SingleItem { at: open }),
+            _ => {}
+        }
+        let right = self.item()?;
+        match self.peek() {
+            None => Err(BracketError::Unclosed { at: open }),
+            Some(b')') => {
+                self.at += 1;
+                self.tree.splits[slot] = left as u8;
+                Ok(left + right)
+            }
+            Some(_) => Err(BracketError::ExtraItem { at: open }),
+        }
+    }
+}
+
+impl fmt::Display for Tree {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let n = self.operands();
+        let mut leaf = 0;
+        let mut pos = 0;
+        write_tree(f, &self.splits[..self.len as usize], n, n, &mut pos, &mut leaf)
+    }
+}
+
+impl fmt::Debug for Tree {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Tree(\"{self}\")")
+    }
+}
+
+fn write_tree(
+    f: &mut fmt::Formatter<'_>,
+    splits: &[u8],
+    total: usize,
+    size: usize,
+    pos: &mut usize,
+    leaf: &mut usize,
+) -> fmt::Result {
+    if size == 1 {
+        let i = *leaf;
+        *leaf += 1;
+        return if total <= 26 {
+            write!(f, "{}", (b'a' + i as u8) as char)
+        } else {
+            write!(f, "x{i}")
+        };
+    }
+    let k = splits[*pos] as usize;
+    *pos += 1;
+    f.write_str("(")?;
+    write_tree(f, splits, total, k, pos, leaf)?;
+    f.write_str(" ")?;
+    write_tree(f, splits, total, size - k, pos, leaf)?;
+    f.write_str(")")
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum BracketError {
+    Empty,
+    TooMany,
+    Mismatch { tree: usize, given: usize },
+    BadSplit { index: usize, split: usize, size: usize },
+    Unclosed { at: usize },
+    UnexpectedClose { at: usize },
+    EmptyGroup { at: usize },
+    SingleItem { at: usize },
+    ExtraItem { at: usize },
+    Trailing { at: usize },
+}
+
+impl fmt::Display for BracketError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {
+            BracketError::Empty => write!(
+                f,
+                "a bracketing needs at least one value; write one like `((a b) c)`"
+            ),
+            BracketError::TooMany => write!(
+                f,
+                "a `Tree` holds at most {MAX_OPERANDS} values; use `Bracketing::Left`, `Right` or `Balanced` for longer products"
+            ),
+            BracketError::Mismatch { tree, given } => write!(
+                f,
+                "the bracketing groups {tree} value{}, but {given} {} given",
+                if tree == 1 { "" } else { "s" },
+                if given == 1 { "was" } else { "were" }
+            ),
+            BracketError::BadSplit { index, split, size } => write!(
+                f,
+                "split {split} at index {index} cannot divide a group of {size} values; it must be between 1 and {}",
+                size - 1
+            ),
+            BracketError::Unclosed { at } => {
+                write!(f, "the `(` at column {} is never closed", at + 1)
+            }
+            BracketError::UnexpectedClose { at } => {
+                write!(f, "unexpected `)` at column {}: there is no `(` for it to close", at + 1)
+            }
+            BracketError::EmptyGroup { at } => write!(
+                f,
+                "the parentheses at column {} are empty; each pair must hold exactly two items, like `(a b)`",
+                at + 1
+            ),
+            BracketError::SingleItem { at } => write!(
+                f,
+                "the parentheses at column {} hold one item; each pair must hold exactly two items, like `(a b)`",
+                at + 1
+            ),
+            BracketError::ExtraItem { at } => write!(
+                f,
+                "the parentheses at column {} hold more than two items; nest them in pairs, like `((a b) c)`",
+                at + 1
+            ),
+            BracketError::Trailing { at } => write!(
+                f,
+                "unexpected text at column {} after the bracketing ended; wrap everything in one outer pair, like `((a b) c)`",
+                at + 1
+            ),
+        }
+    }
+}
+
+impl core::error::Error for BracketError {}
+
+pub trait Products<A> {
+    fn product_with(&self, bracketing: impl Into<Bracketing>) -> Result<A, BracketError>;
+
+    fn product(&self) -> A
+    where
+        A: Associative;
+}
+
+impl<A: Algebra> Products<A> for [A] {
+    fn product_with(&self, bracketing: impl Into<Bracketing>) -> Result<A, BracketError> {
+        let xs = self;
+        Ok(match bracketing.into() {
+            Bracketing::Left => left(xs),
+            Bracketing::Right => xs.iter().rev().copied().reduce(|acc, x| x * acc).unwrap_or(A::one()),
+            Bracketing::Balanced => {
+                if xs.is_empty() {
+                    A::one()
+                } else {
+                    balanced(xs)
+                }
+            }
+            Bracketing::Tree(t) => {
+                if t.operands() != xs.len() {
+                    return Err(BracketError::Mismatch { tree: t.operands(), given: xs.len() });
+                }
+                eval(xs, &t.splits[..t.len as usize]).0
+            }
+        })
+    }
+
+    fn product(&self) -> A
+    where
+        A: Associative,
+    {
+        left(self)
+    }
+}
+
+fn left<A: Algebra>(xs: &[A]) -> A {
+    xs.iter().copied().reduce(|acc, x| acc * x).unwrap_or(A::one())
+}
+
+fn balanced<A: Algebra>(xs: &[A]) -> A {
+    if xs.len() == 1 {
+        return xs[0];
+    }
+    let (l, r) = xs.split_at(xs.len() / 2);
+    balanced(l) * balanced(r)
+}
+
+fn eval<'s, A: Algebra>(xs: &[A], splits: &'s [u8]) -> (A, &'s [u8]) {
+    if xs.len() == 1 {
+        return (xs[0], splits);
+    }
+    let k = splits[0] as usize;
+    let (l, rest) = eval(&xs[..k], &splits[1..]);
+    let (r, rest) = eval(&xs[k..], rest);
+    (l * r, rest)
+}
