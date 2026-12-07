@@ -19,7 +19,7 @@ pub struct Span<'id, A> {
 
 /// Runs `f` with `a` and `b` wrapped as [`Span`]s that the type system treats as [`Associative`].
 ///
-/// By Artin's theorem, the subalgebra an [`Alternative`] algebra generates
+/// By [Artin's theorem](https://en.wikipedia.org/wiki/Alternative_algebra#Properties), the subalgebra an [`Alternative`] algebra generates
 /// from any two elements is associative. So inside the scope, anything built
 /// from `x` and `y` with `+`, `-`, `*`, conjugation, scaling and inverses
 /// can be multiplied without choosing a grouping, and

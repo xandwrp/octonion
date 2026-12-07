@@ -1,4 +1,4 @@
-//! The integral octonions: the Cayley integers, whose points form the E8 lattice.
+//! The integral octonions: the Cayley integers, whose points form the [E8 lattice](https://en.wikipedia.org/wiki/E8_lattice).
 //!
 //! [`IntegralOctonion`] is an [`Octonion`] whose coordinates are all integers
 //! or all halves of odd integers, in a pattern that keeps the set closed under

@@ -68,10 +68,10 @@ pub mod prelude {
 pub type Complex<T> = CD<T, Base<Minus>>;
 /// Quaternions: 4 coordinates, associative but not commutative.
 pub type Quaternion<T> = CD<Complex<T>>;
-/// Octonions: 8 coordinates, alternative but not associative. The largest
+/// [Octonions](https://en.wikipedia.org/wiki/Octonion): 8 coordinates, alternative but not associative. The largest
 /// algebra here with a multiplicative norm and inverses.
 pub type Octonion<T> = CD<Quaternion<T>>;
-/// Sedenions: 16 coordinates, only power-associative. Nonzero sedenions can
+/// [Sedenions](https://en.wikipedia.org/wiki/Sedenion): 16 coordinates, only power-associative. Nonzero sedenions can
 /// multiply to zero.
 pub type Sedenion<T> = CD<Octonion<T>>;
 
@@ -81,7 +81,7 @@ pub type SplitComplex<T> = CD<T, Base<Plus>>;
 /// Split-quaternions: quaternions doubled with `ℓ² = +1`, isomorphic to 2×2
 /// real matrices. Associative, norm of signature (2, 2).
 pub type SplitQuaternion<T> = CD<Complex<T>, Plus>;
-/// Split-octonions: quaternions doubled with `ℓ² = +1`. Alternative, and the
+/// [Split-octonions](https://en.wikipedia.org/wiki/Split-octonion): quaternions doubled with `ℓ² = +1`. Alternative, and the
 /// norm still multiplies, but it has signature (4, 4), so there are zero
 /// divisors and no `/`. `e₄` to `e₇` square to `+1`.
 ///

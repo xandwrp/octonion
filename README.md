@@ -57,7 +57,7 @@ Scalars can be `f32`, `f64` or any signed integer. Integer octonions are exact, 
 (1 2 3)  (1 4 5)  (1 7 6)  (2 4 6)  (2 5 7)  (3 4 7)  (3 6 5)
 ```
 
-`(a b c)` means `e_a e_b = e_c`, `e_b e_c = e_a`, `e_c e_a = e_b`, and reversing any pair flips the sign. This is the table Cayley–Dickson doubling produces with `(a, b)(c, d) = (ac - d̄b, da + bc̄)`, and the one on Wikipedia's octonion page. It is pinned by a test.
+`(a b c)` means `e_a e_b = e_c`, `e_b e_c = e_a`, `e_c e_a = e_b`, and reversing any pair flips the sign. This is the table Cayley–Dickson doubling produces with `(a, b)(c, d) = (ac - d̄b, da + bc̄)`, and the one on [Wikipedia's octonion page](https://en.wikipedia.org/wiki/Octonion). It is pinned by a test.
 
 |     | e1 | e2 | e3 | e4 | e5 | e6 | e7 |
 |---|---|---|---|---|---|---|---|
@@ -155,6 +155,17 @@ With neither, everything except those functions still works, and calling one tel
 
 - **Not a rotation type.** Unit quaternions compose into 3D rotations because they associate. Unit octonions do not form a group under multiplication, so they do not compose the same way.
 - **Not a matrix.** No 8×8 matrix reproduces octonion multiplication for all pairs, because matrix multiplication always associates.
+
+## Background
+
+- [Octonion](https://en.wikipedia.org/wiki/Octonion): the algebra itself, its multiplication table and the Fano plane mnemonic.
+- [Cayley–Dickson construction](https://en.wikipedia.org/wiki/Cayley%E2%80%93Dickson_construction): the doubling `CD<T, S>` implements, and which law each step loses.
+- [Hurwitz's theorem](https://en.wikipedia.org/wiki/Hurwitz%27s_theorem_%28composition_algebras%29): why the norm multiplies in dimensions 1, 2, 4 and 8 and nowhere else, so sedenions lose it.
+- [Alternative algebra](https://en.wikipedia.org/wiki/Alternative_algebra#Properties): the law octonions keep, and Artin's theorem behind `artin`.
+- [Split-octonion](https://en.wikipedia.org/wiki/Split-octonion): what `Plus` doublings give, and why their norm allows zero divisors.
+- [Sedenion](https://en.wikipedia.org/wiki/Sedenion): the first algebra past the octonions, and where zero divisors start.
+- [Seven-dimensional cross product](https://en.wikipedia.org/wiki/Seven-dimensional_cross_product): what `cross` computes on octonions.
+- [E8 lattice](https://en.wikipedia.org/wiki/E8_lattice): the lattice the `e8` feature's integral octonions form.
 
 ## License
 

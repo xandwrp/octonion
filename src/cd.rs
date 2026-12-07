@@ -61,7 +61,7 @@ impl Sign for Plus {
     const SPLIT: bool = true;
 }
 
-/// One Cayley–Dickson doubling: a pair `(a, b)` of the algebra below, standing for `a + b·ℓ`
+/// One [Cayley–Dickson](https://en.wikipedia.org/wiki/Cayley%E2%80%93Dickson_construction) doubling: a pair `(a, b)` of the algebra below, standing for `a + b·ℓ`
 /// with a new unit `ℓ` whose square is set by the [`Sign`] `S`: `-1` by default, `+1` for
 /// a split algebra.
 ///

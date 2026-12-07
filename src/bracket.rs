@@ -112,7 +112,7 @@ impl Tree {
         Tree::build(operands, |m| m / 2)
     }
 
-    /// How many bracketings `operands` values have: the Catalan number `C(operands - 1)`.
+    /// How many bracketings `operands` values have: the [Catalan number](https://en.wikipedia.org/wiki/Catalan_number) `C(operands - 1)`.
     ///
     /// ```
     /// use octonion::prelude::*;

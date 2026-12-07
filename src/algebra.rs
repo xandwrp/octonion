@@ -217,7 +217,7 @@ pub trait Algebra:
 
     /// The cross product of the imaginary parts: `Im(Im(a) * Im(b))`.
     ///
-    /// On octonions this is the 7-dimensional cross product, on quaternions the
+    /// On octonions this is the [7-dimensional cross product](https://en.wikipedia.org/wiki/Seven-dimensional_cross_product), on quaternions the
     /// familiar 3-dimensional one. The result is orthogonal to both inputs, flips
     /// sign when they swap, and its squared length is
     /// `|a|²|b|² - (a·b)²` for imaginary `a` and `b`.
