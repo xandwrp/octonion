@@ -243,3 +243,23 @@ fn bracketing_tree_passes_through() {
 fn bracketing_tree_mismatch_panics() {
     let _ = Bracketing::Tree(Tree::left(3)).tree(4);
 }
+
+#[test]
+fn spans_forward_the_algebra() {
+    let a = Octonion::<i64>::from([3, 1, 0, -2, 0, 4, 0, 1]);
+    let b = Octonion::<i64>::basis(5);
+    artin(a, b, |x, y| {
+        #[allow(clippy::clone_on_copy)]
+        let c = x.clone();
+        assert_eq!(c, x);
+        assert_eq!((-x).get(), -a);
+        assert_eq!(x.re(), 3);
+        assert_eq!(x.im().get(), a.im());
+        assert_eq!(x.norm_sqr(), a.norm_sqr());
+        assert_eq!(x.sum_sq(), a.sum_sq());
+        let r = Span::from_re(7);
+        assert_eq!((r * y).get(), b * 7);
+        assert_eq!(format!("{y:?}"), format!("Span({b:?})"));
+        assert_ne!(x, y);
+    });
+}
