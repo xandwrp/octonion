@@ -1,4 +1,8 @@
-#![doc = include_str!("../README.md")]
+#![cfg_attr(any(feature = "std", feature = "libm"), doc = include_str!("../README.md"))]
+#![cfg_attr(
+    not(any(feature = "std", feature = "libm")),
+    doc = "Octonions and the Cayley–Dickson family. Build with the `std` or `libm` feature for the full guide and examples."
+)]
 #![warn(missing_docs)]
 #![no_std]
 #![deny(unsafe_code)]

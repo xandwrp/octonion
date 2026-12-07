@@ -121,9 +121,9 @@ pub trait Algebra:
     ///
     /// ```
     /// use octonion::*;
-    /// let a = Octonion::<f64>::from([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0]);
-    /// let back = a.inv().unwrap() * a;
-    /// assert!((back - Octonion::one()).norm() < 1e-15);
+    /// let a = Octonion::<f64>::from([1.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+    /// assert_eq!(a.inv(), Some(a.conj() / 4.0));
+    /// assert_eq!(a.inv().unwrap() * a, Octonion::one());
     /// assert_eq!(Octonion::<f64>::zero().inv(), None);
     /// ```
     fn inv(self) -> Option<Self>
@@ -215,9 +215,11 @@ pub trait Algebra:
     ///
     /// ```
     /// use octonion::*;
+    /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// let a = Octonion::<f64>::from([3e200, 4e200, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
     /// assert_eq!(a.norm_sqr(), f64::INFINITY);
     /// assert!((a.norm() / 5e200 - 1.0).abs() < 1e-15);
+    /// # }
     /// ```
     fn norm(self) -> Self::Scalar
     where
@@ -261,9 +263,11 @@ pub trait Algebra:
     ///
     /// ```
     /// use octonion::*;
+    /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// use core::f64::consts::PI;
     /// let e5 = Octonion::<f64>::basis(5);
     /// assert!(((e5 * PI).exp() + Octonion::one()).norm() < 1e-15);
+    /// # }
     /// ```
     fn exp(self) -> Self
     where
@@ -287,8 +291,10 @@ pub trait Algebra:
     ///
     /// ```
     /// use octonion::*;
+    /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// let a = Octonion::<f64>::from([1.0, -2.0, 0.5, 0.0, 3.0, 0.0, 1.0, 0.0]);
     /// assert!((a.ln().exp() - a).norm() < 1e-12);
+    /// # }
     /// ```
     fn ln(self) -> Self
     where
@@ -317,8 +323,10 @@ pub trait Algebra:
     ///
     /// ```
     /// use octonion::*;
+    /// # #[cfg(any(feature = "std", feature = "libm"))] {
     /// let a = Octonion::<f64>::from([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0]);
     /// assert!((a.powf(0.5).pow(2) - a).norm() < 1e-12);
+    /// # }
     /// ```
     fn powf(self, s: Self::Scalar) -> Self
     where

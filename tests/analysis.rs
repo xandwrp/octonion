@@ -1,3 +1,5 @@
+#![cfg(any(feature = "std", feature = "libm"))]
+
 use octonion::*;
 
 fn close<A: Coords<Scalar = f64>>(a: A, b: A) -> bool {
