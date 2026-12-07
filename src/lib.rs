@@ -17,6 +17,8 @@ mod algebra;
 mod artin;
 mod bracket;
 mod cd;
+#[cfg(feature = "e8")]
+pub mod e8;
 mod level;
 mod ops;
 #[cfg(feature = "bytemuck")]

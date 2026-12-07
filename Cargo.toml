@@ -25,4 +25,5 @@ libm = { version = "0.2.16", optional = true }
 default = ["std"]
 std = []
 libm = ["dep:libm"]
+e8 = []
 bytemuck = ["dep:bytemuck"]
