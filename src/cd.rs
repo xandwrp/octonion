@@ -80,6 +80,7 @@ impl<T, S> CD<T, S> {
     /// let j = SplitComplex::<i64>::new(0, 1);
     /// assert_eq!(j * j, SplitComplex::from_re(1));
     /// ```
+    #[must_use]
     pub const fn new(a: T, b: T) -> Self {
         CD(a, b, PhantomData)
     }
@@ -385,6 +386,7 @@ struct Buf {
 }
 
 impl Buf {
+    #[must_use]
     fn new() -> Self {
         Buf { bytes: [0; 64], len: 0, signed: false }
     }

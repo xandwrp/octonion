@@ -1,5 +1,9 @@
 use core::marker::PhantomData;
 
+mod sealed {
+    pub trait Sealed {}
+}
+
 use crate::algebra::{Alternative, Associative, Commutative, Composition, Coords, PowerAssociative};
 
 /// A type built by Cayley–Dickson doubling, tagged with how many doublings deep it is.
@@ -11,24 +15,37 @@ pub trait CayleyDickson: Coords {
     type Level: Level;
 }
 
-/// A step on the Cayley–Dickson ladder.
-pub trait Level {
+/// A step on the Cayley–Dickson ladder. Sealed: the steps are the ones listed here.
+pub trait Level: sealed::Sealed {
     /// The step one doubling up.
     type Next: Level;
 }
 
 /// Level 0: the scalars themselves.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Reals;
 /// Level 1: 2 coordinates.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Complexes;
 /// Level 2: 4 coordinates.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Quaternions;
 /// Level 3: 8 coordinates.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Octonions;
 /// Level 4: 16 coordinates.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Sedenions;
 /// Level 5 and up: 32 coordinates and more. Only power-associativity survives.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Beyond<L>(PhantomData<L>);
+
+impl sealed::Sealed for Reals {}
+impl sealed::Sealed for Complexes {}
+impl sealed::Sealed for Quaternions {}
+impl sealed::Sealed for Octonions {}
+impl sealed::Sealed for Sedenions {}
+impl<L: Level> sealed::Sealed for Beyond<L> {}
 
 impl Level for Reals {
     type Next = Complexes;

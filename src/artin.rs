@@ -55,6 +55,7 @@ impl<'id, A> Span<'id, A> {
 
     /// The plain value, leaving the scope.
     #[inline]
+    #[must_use]
     pub fn get(self) -> A {
         self.value
     }

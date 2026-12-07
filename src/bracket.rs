@@ -18,6 +18,7 @@ pub const MAX_OPERANDS: usize = 64;
 /// assert_eq!(xs.product_with(Bracketing::Right), Ok(e(1) * (e(2) * e(4))));
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[non_exhaustive]
 pub enum Bracketing {
     /// `((a b) c) d`: a running product, the way `Iterator::reduce` folds.
     Left,
@@ -34,6 +35,7 @@ impl Bracketing {
     ///
     /// Panics if `operands` is 0 or above [`MAX_OPERANDS`], or if this is a
     /// `Tree` for a different count.
+    #[must_use]
     pub fn tree(self, operands: usize) -> Tree {
         match self {
             Bracketing::Left => Tree::left(operands),
@@ -79,6 +81,7 @@ pub struct Tree {
 
 impl Tree {
     /// How many values this tree groups.
+    #[must_use]
     pub fn operands(&self) -> usize {
         self.len as usize + 1
     }
@@ -92,16 +95,19 @@ impl Tree {
     }
 
     /// `((a b) c) ...`. Panics if `operands` is 0 or above [`MAX_OPERANDS`].
+    #[must_use]
     pub fn left(operands: usize) -> Tree {
         Tree::build(operands, |m| m - 1)
     }
 
     /// `a (b (c ...))`. Panics if `operands` is 0 or above [`MAX_OPERANDS`].
+    #[must_use]
     pub fn right(operands: usize) -> Tree {
         Tree::build(operands, |_| 1)
     }
 
     /// Halves, recursively; the left half takes the smaller share. Panics if `operands` is 0 or above [`MAX_OPERANDS`].
+    #[must_use]
     pub fn balanced(operands: usize) -> Tree {
         Tree::build(operands, |m| m / 2)
     }
@@ -113,12 +119,14 @@ impl Tree {
     /// assert_eq!(Tree::count(4), 5);
     /// assert_eq!(Tree::count(10), 4862);
     /// ```
+    #[must_use]
     pub fn count(operands: usize) -> u128 {
         check_operands(operands);
         CATALAN[operands - 1]
     }
 
     /// The bracketing at position `index` in the order [`all`](Tree::all) visits them, or `None` past the end.
+    #[must_use]
     pub fn nth(operands: usize, index: u128) -> Option<Tree> {
         if index >= Tree::count(operands) {
             return None;
@@ -250,6 +258,8 @@ fn unrank(size: usize, mut index: u128, out: &mut [u8], pos: usize) -> usize {
 }
 
 /// The iterator [`Tree::all`] returns.
+#[derive(Clone, Debug)]
+#[must_use = "iterators do nothing unless consumed"]
 pub struct Trees {
     operands: usize,
     next: u128,
@@ -276,6 +286,10 @@ impl Iterator for Trees {
         }
     }
 }
+
+impl core::iter::FusedIterator for Trees {}
+
+impl ExactSizeIterator for Trees {}
 
 struct Parser<'a> {
     s: &'a [u8],
@@ -392,6 +406,7 @@ fn write_tree(
 
 /// Why a bracketing could not be built or applied. `Display` says how to fix it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[non_exhaustive]
 pub enum BracketError {
     /// No values, or empty text.
     Empty,
@@ -527,6 +542,7 @@ pub trait Products<A> {
     ///
     /// On octonions this does not compile; use
     /// [`product_with`](Products::product_with), or an [`artin`](crate::artin) scope.
+    #[must_use]
     fn product(&self) -> A
     where
         A: Associative;
@@ -553,6 +569,7 @@ impl<A: Algebra> Products<A> for [A] {
             }
         })
     }
+
 
     fn product(&self) -> A
     where

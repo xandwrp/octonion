@@ -35,13 +35,16 @@ pub trait Algebra:
     /// use octonion::*;
     /// assert_eq!(Octonion::<i64>::from_re(5), Octonion::from([5, 0, 0, 0, 0, 0, 0, 0]));
     /// ```
+    #[must_use]
     fn from_re(s: Self::Scalar) -> Self;
     /// The real part: the coefficient of `1`.
+    #[must_use]
     fn re(&self) -> Self::Scalar;
     /// The conjugate: the real part kept, every imaginary part negated.
     ///
     /// `(a * b).conj() == b.conj() * a.conj()`, and `a * a.conj()` is the real
     /// number [`norm_sqr`](Algebra::norm_sqr).
+    #[must_use]
     fn conj(self) -> Self;
     /// The norm form `a * a.conj()`, a real number.
     ///
@@ -49,8 +52,10 @@ pub trait Algebra:
     /// squares of every coordinate. In a split algebra the coordinates past
     /// each `Plus` doubling count negatively, so it can be zero or negative
     /// for a nonzero value. Exact for integer scalars, and needs no square root.
+    #[must_use]
     fn norm_sqr(self) -> Self::Scalar;
     /// Multiplies every coordinate by `s`. For the built-in types `a * s` and `s * a` do the same.
+    #[must_use]
     fn scale(self, s: Self::Scalar) -> Self;
 
     #[doc(hidden)]
@@ -59,11 +64,13 @@ pub trait Algebra:
     }
 
     /// The additive identity.
+    #[must_use]
     fn zero() -> Self {
         Self::from_re(Self::Scalar::ZERO)
     }
 
     /// The multiplicative identity, `1`.
+    #[must_use]
     fn one() -> Self {
         Self::from_re(Self::Scalar::ONE)
     }
@@ -75,11 +82,13 @@ pub trait Algebra:
     /// let a = Quaternion::<i64>::from([7, 1, 2, 3]);
     /// assert_eq!(a.im(), Quaternion::from([0, 1, 2, 3]));
     /// ```
+    #[must_use]
     fn im(self) -> Self {
         self - Self::from_re(self.re())
     }
 
     /// Whether every coordinate is zero.
+    #[must_use]
     fn is_zero(&self) -> bool {
         *self == Self::zero()
     }
@@ -92,6 +101,7 @@ pub trait Algebra:
     /// let j = Quaternion::<i64>::basis(2);
     /// assert_eq!(i.commutator(j), Quaternion::basis(3).scale(2));
     /// ```
+    #[must_use]
     fn commutator(self, rhs: Self) -> Self {
         self * rhs - rhs * self
     }
@@ -108,6 +118,7 @@ pub trait Algebra:
     /// assert!(!e(1).associator(e(2), e(4)).is_zero());
     /// assert!(e(1).associator(e(1), e(4)).is_zero());
     /// ```
+    #[must_use]
     fn associator(self, b: Self, c: Self) -> Self {
         (self * b) * c - self * (b * c)
     }
@@ -126,6 +137,7 @@ pub trait Algebra:
     /// assert_eq!(a.inv().unwrap() * a, Octonion::one());
     /// assert_eq!(Octonion::<f64>::zero().inv(), None);
     /// ```
+    #[must_use]
     fn inv(self) -> Option<Self>
     where
         Self: Composition,
@@ -150,6 +162,7 @@ pub trait Algebra:
     /// assert_eq!(e.pow(2), -Octonion::one());
     /// assert_eq!(e.pow(4), Octonion::one());
     /// ```
+    #[must_use]
     fn pow(self, n: u32) -> Self
     where
         Self: PowerAssociative,
@@ -172,6 +185,7 @@ pub trait Algebra:
     /// An integer power that may be negative: `powi(-n)` is `inv().pow(n)`.
     ///
     /// `None` only when `n` is negative and `self` has no inverse.
+    #[must_use]
     fn powi(self, n: i32) -> Option<Self>
     where
         Self: Composition + PowerAssociative,
@@ -199,6 +213,7 @@ pub trait Algebra:
     /// assert_eq!((c.dot(a), c.dot(b)), (0, 0));
     /// assert_eq!(b.cross(a), -c);
     /// ```
+    #[must_use]
     fn cross(self, rhs: Self) -> Self
     where
         Self: Composition,
@@ -221,6 +236,7 @@ pub trait Algebra:
     /// assert!((a.norm() / 5e200 - 1.0).abs() < 1e-15);
     /// # }
     /// ```
+    #[must_use]
     fn norm(self) -> Self::Scalar
     where
         Self: Euclidean,
@@ -232,6 +248,7 @@ pub trait Algebra:
 
     /// `self` scaled to length 1. Zero comes back as NaN, like `0.0 / 0.0`;
     /// use [`try_normalize`](Algebra::try_normalize) to catch it.
+    #[must_use]
     fn normalize(self) -> Self
     where
         Self: Euclidean,
@@ -242,6 +259,7 @@ pub trait Algebra:
     }
 
     /// `self` scaled to length 1, or `None` for zero.
+    #[must_use]
     fn try_normalize(self) -> Option<Self>
     where
         Self: Euclidean,
@@ -269,6 +287,7 @@ pub trait Algebra:
     /// assert!(((e5 * PI).exp() + Octonion::one()).norm() < 1e-15);
     /// # }
     /// ```
+    #[must_use]
     fn exp(self) -> Self
     where
         Self: Euclidean + PowerAssociative,
@@ -296,6 +315,7 @@ pub trait Algebra:
     /// assert!((a.ln().exp() - a).norm() < 1e-12);
     /// # }
     /// ```
+    #[must_use]
     fn ln(self) -> Self
     where
         Self: Coords + Euclidean + PowerAssociative,
@@ -328,6 +348,7 @@ pub trait Algebra:
     /// assert!((a.powf(0.5).pow(2) - a).norm() < 1e-12);
     /// # }
     /// ```
+    #[must_use]
     fn powf(self, s: Self::Scalar) -> Self
     where
         Self: Coords + Euclidean + PowerAssociative,
@@ -383,14 +404,17 @@ pub trait Coords: Algebra {
     /// let a = Octonion::<i64>::from_fn(|i| i as i64);
     /// assert_eq!(a, Octonion::from([0, 1, 2, 3, 4, 5, 6, 7]));
     /// ```
+    #[must_use]
     fn from_fn(f: impl FnMut(usize) -> Self::Scalar) -> Self;
     /// Coordinate `i`. Panics if `i >= DIM`.
+    #[must_use]
     fn coeff(&self, i: usize) -> Self::Scalar;
 
     /// The Euclidean inner product: the sum of the products of matching coordinates.
     ///
     /// Exact for integer scalars, and in a [`Euclidean`] algebra equal to
     /// `(a * b.conj()).re()`.
+    #[must_use]
     fn dot(self, rhs: Self) -> Self::Scalar {
         let mut acc = Self::Scalar::ZERO;
         for i in 0..Self::DIM {
@@ -408,6 +432,7 @@ pub trait Coords: Algebra {
     /// assert_eq!(e(1) * e(2), e(3));
     /// assert_eq!(e(2) * e(1), -e(3));
     /// ```
+    #[must_use]
     fn basis(n: usize) -> Self {
         assert!(
             n < Self::DIM,
