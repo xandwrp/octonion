@@ -30,7 +30,13 @@ pub trait Scalar:
     label = "this needs scalars that can divide",
     note = "build the algebra over `f32` or `f64` to get `inv()`, e.g. `Octonion<f64>`"
 )]
-pub trait Field: Scalar + Div<Output = Self> {}
+pub trait Field: Scalar + Div<Output = Self> {
+    #[doc(hidden)]
+    fn rescale(norm_sqr: Self) -> Option<Self> {
+        let _ = norm_sqr;
+        None
+    }
+}
 
 macro_rules! scalar {
     ($($t:ty => $zero:expr, $one:expr);* $(;)?) => {$(
@@ -97,8 +103,31 @@ scalar! {
     f64 => 0.0, 1.0;
 }
 
-impl Field for f32 {}
-impl Field for f64 {}
+macro_rules! float_field {
+    ($($t:ident => $bits:ident, $exp:literal, $shift:literal);*) => {$(
+        impl Field for $t {
+            #[inline]
+            fn rescale(norm_sqr: Self) -> Option<Self> {
+                const SAFE: $t = $t::MIN_POSITIVE / $t::EPSILON;
+                const BIAS: $bits = $t::MAX_EXP as $bits - 1;
+                const UP: $t = $t::from_bits((BIAS + $exp) << $shift);
+                const DOWN: $t = $t::from_bits((BIAS - $exp) << $shift);
+                if norm_sqr > 1.0 / SAFE {
+                    Some(DOWN)
+                } else if norm_sqr < SAFE {
+                    Some(UP)
+                } else {
+                    None
+                }
+            }
+        }
+    )*};
+}
+
+float_field! {
+    f32 => u32, 100, 23;
+    f64 => u64, 600, 52
+}
 
 /// A [`Field`] with a square root and transcendental functions, for
 /// [`norm`](crate::Algebra::norm), [`exp`](crate::Algebra::exp) and

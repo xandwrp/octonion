@@ -118,11 +118,11 @@ pub trait Algebra:
     where
         Self: Division,
     {
-        let n = self.norm_sqr();
+        let (b, n, k) = rescaled(self);
         if n == Self::Scalar::ZERO {
             None
         } else {
-            Some(self.conj().scale(Self::Scalar::ONE / n))
+            Some(b.conj().scale(Self::Scalar::ONE / n).scale(k))
         }
     }
 
@@ -193,12 +193,22 @@ pub trait Algebra:
     /// The Euclidean length, `sqrt(norm_sqr)`.
     ///
     /// Needs the `std` or `libm` feature. In a [`Composition`] algebra
-    /// `(a * b).norm() == a.norm() * b.norm()`.
+    /// `(a * b).norm() == a.norm() * b.norm()`. Like `f64::hypot`, it is
+    /// accurate across the whole range of the scalar even where `norm_sqr`
+    /// itself would overflow or underflow.
+    ///
+    /// ```
+    /// use octonion::*;
+    /// let a = Octonion::<f64>::from([3e200, 4e200, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    /// assert_eq!(a.norm_sqr(), f64::INFINITY);
+    /// assert!((a.norm() / 5e200 - 1.0).abs() < 1e-15);
+    /// ```
     fn norm(self) -> Self::Scalar
     where
         Self::Scalar: Real,
     {
-        Real::sqrt(self.norm_sqr())
+        let (_, n, k) = rescaled(self);
+        Real::sqrt(n) / k
     }
 
     /// `self` scaled to length 1. Zero comes back as NaN, like `0.0 / 0.0`;
@@ -207,7 +217,8 @@ pub trait Algebra:
     where
         Self::Scalar: Real,
     {
-        self.scale(Self::Scalar::ONE / self.norm())
+        let (b, n, _) = rescaled(self);
+        b.scale(Self::Scalar::ONE / Real::sqrt(n))
     }
 
     /// `self` scaled to length 1, or `None` for zero.
@@ -215,11 +226,11 @@ pub trait Algebra:
     where
         Self::Scalar: Real,
     {
-        let n = self.norm();
+        let (b, n, _) = rescaled(self);
         if n == Self::Scalar::ZERO {
             None
         } else {
-            Some(self.scale(Self::Scalar::ONE / n))
+            Some(b.scale(Self::Scalar::ONE / Real::sqrt(n)))
         }
     }
 
@@ -281,7 +292,10 @@ pub trait Algebra:
         }
     }
 
-    /// A real power, `exp(s * ln(a))`. Zero to any power gives zero.
+    /// A real power, `exp(s * ln(a))`.
+    ///
+    /// Zero follows `f64::powf`: `0^s` is `0` for positive `s`, `1` for
+    /// `s == 0`, infinity for negative `s`, and NaN for NaN.
     ///
     /// ```
     /// use octonion::*;
@@ -294,9 +308,35 @@ pub trait Algebra:
         Self::Scalar: Real,
     {
         if self.is_zero() {
-            return self;
+            let zero = Self::Scalar::ZERO;
+            return Self::from_re(if s > zero {
+                zero
+            } else if s == zero {
+                Self::Scalar::ONE
+            } else if s < zero {
+                Self::Scalar::ONE / zero
+            } else {
+                s
+            });
+        }
+        if s == Self::Scalar::ZERO {
+            return Self::one();
         }
         self.ln().scale(s).exp()
+    }
+}
+
+pub(crate) fn rescaled<A: Algebra>(a: A) -> (A, A::Scalar, A::Scalar)
+where
+    A::Scalar: Field,
+{
+    let n = a.norm_sqr();
+    match <A::Scalar as Field>::rescale(n) {
+        None => (a, n, A::Scalar::ONE),
+        Some(k) => {
+            let b = a.scale(k);
+            (b, b.norm_sqr(), k)
+        }
     }
 }
 

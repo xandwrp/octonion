@@ -1,7 +1,7 @@
 use core::iter::{Product, Sum};
 use core::ops::{AddAssign, Div, DivAssign, Mul, MulAssign, SubAssign};
 
-use crate::algebra::{Algebra, Associative, Coords, Division};
+use crate::algebra::{Algebra, Associative, Coords, Division, rescaled};
 use crate::cd::CD;
 use crate::scalar::Scalar;
 
@@ -30,7 +30,11 @@ where
     type Output = Self;
 
     fn div(self, rhs: Self) -> Self {
-        self * rhs.conj().scale(<Self as Algebra>::Scalar::ONE / rhs.norm_sqr())
+        let (a, _, ka) = rescaled(self);
+        let (b, n, kb) = rescaled(rhs);
+        let one = <Self as Algebra>::Scalar::ONE;
+        let q = (a * b.conj()).scale(one / n);
+        if ka == kb { q } else { q.scale(kb).scale(one / ka) }
     }
 }
 
