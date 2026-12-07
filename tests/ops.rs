@@ -59,3 +59,36 @@ fn display_reads_like_math() {
     let q: Quaternion<f64> = Quaternion::from([0.5, -1.0 / 3.0, 0.0, 1.0]);
     assert_eq!(format!("{q:.2}"), "0.50 - 0.33e₁ + e₃");
 }
+
+#[test]
+fn display_respects_width_fill_and_sign() {
+    let q = Quaternion::<i64>::from([1, 0, -2, 0]);
+    assert_eq!(format!("[{q:>10}]"), "[   1 - 2e₂]");
+    assert_eq!(format!("[{q:<10}]"), "[1 - 2e₂   ]");
+    assert_eq!(format!("[{q:*^11}]"), "[**1 - 2e₂**]");
+    assert_eq!(format!("[{q:3}]"), "[1 - 2e₂]");
+    assert_eq!(format!("{q:+}"), "+1 - 2e₂");
+    assert_eq!(format!("{:+}", Quaternion::<i64>::zero()), "+0");
+    assert_eq!(format!("{:>4}", Quaternion::<i64>::zero()), "   0");
+    assert_eq!(format!("[{q:>#12}]"), "[    1 - 2*e2]");
+    assert_eq!(format!("[{q:#>9}]"), "[##1 - 2e₂]");
+}
+
+#[test]
+fn display_marks_odd_coefficients() {
+    let a = Quaternion::<f64>::from([f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 2.0]);
+    assert_eq!(a.to_string(), "NaN + inf·e₁ - inf·e₂ + 2e₃");
+    assert_eq!(format!("{a:#}"), "NaN + inf*e1 - inf*e2 + 2*e3");
+}
+
+#[test]
+fn display_precision_is_consistent() {
+    let a = Quaternion::<f64>::from([0.0, 1.000000001, 1.0, -0.99999999]);
+    assert_eq!(format!("{a:.2}"), "e₁ + e₂ - e₃");
+    assert_eq!(a.to_string(), "1.000000001e₁ + e₂ - 0.99999999e₃");
+    let b = Quaternion::<f64>::from([2.0, 1e-9, -1e-9, 0.5]);
+    assert_eq!(format!("{b:.4}"), "2.0000 + 0.5000e₃");
+    let c = Quaternion::<f64>::from([1e-9, -1e-9, 0.0, 0.0]);
+    assert_eq!(format!("{c:.3}"), "0.000");
+    assert_eq!(format!("{:.1}", Quaternion::<f64>::one()), "1.0");
+}

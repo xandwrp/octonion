@@ -25,6 +25,9 @@ assert!(((a * e3) / e3 - a).norm() < 1e-12);
 | `Quaternion<T>` | 4 | ❌ | ✅ | ✅ | ✅ | ✅ |
 | `Octonion<T>` | 8 | ❌ | ❌ | ✅ | ✅ | ✅ |
 | `Sedenion<T>` | 16 | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `SplitComplex<T>` | 2 | ✅ | ✅ | ✅ | ✅ | ❌ |
+| `SplitQuaternion<T>` | 4 | ❌ | ✅ | ✅ | ✅ | ❌ |
+| `SplitOctonion<T>` | 8 | ❌ | ❌ | ✅ | ✅ | ❌ |
 
 Each is the previous one doubled: `Octonion<T>` is `CD<Quaternion<T>>`, a pair of quaternions. Each row is a trait (`Commutative`, `Associative`, `Alternative`, `Composition`, `Division`), implemented only where the law really holds, so generic code states what it needs and the compiler checks it. Asking for a law an algebra does not have is a compile error that says why:
 
@@ -32,6 +35,16 @@ Each is the previous one doubled: `Octonion<T>` is `CD<Quaternion<T>>`, a pair o
 error[E0277]: Octonions are not associative: `(a * b) * c` and `a * (b * c)` can give different results
    = note: choose the grouping yourself with `xs.product_with(Bracketing::Left)`, `Bracketing::Right`, `Bracketing::Balanced` or a `Tree`
    = note: or work inside `artin(a, b, |x, y| ...)`: anything built from just two values associates there
+```
+
+Each doubling `CD<T, S>` carries a sign: `Minus` (the default) adds a unit that squares to `-1`, `Plus` one that squares to `+1`. The split algebras keep every law of their level, but their norm is indefinite, so nonzero values can have norm zero and multiply to zero. The type system knows: `Division` asks for a `Euclidean` norm over an `OrderedField`, so `/`, `norm`, `exp` and `ln` are not available on split types, while `inv()` works on any composition algebra and returns `None` for the null values.
+
+```rust
+use octonion::*;
+
+let l = SplitOctonion::<i64>::basis(4);
+assert_eq!(l * l, SplitOctonion::one());
+assert_eq!((SplitOctonion::one() + l) * (SplitOctonion::one() - l), SplitOctonion::zero());
 ```
 
 Scalars can be `f32`, `f64` or any signed integer. Integer octonions are exact, which makes them the right tool for checking identities.
@@ -59,10 +72,10 @@ Scalars can be `f32`, `f64` or any signed integer. Integer octonions are exact, 
 ## What you get
 
 - **Arithmetic**: `+ - *`, scalar `*` and `/` from either side, `a / b` (that is `a * b⁻¹`) for division algebras, all the compound assignments, `Sum`, and `Product` only where the algebra is associative.
-- **Structure**: `conj`, `re`, `im`, `norm_sqr`, `norm`, `normalize`, `inv`, `dot`, `cross` (the 7D cross product on octonions, the 3D one on quaternions), `commutator`, `associator`.
+- **Structure**: `conj`, `re`, `im`, `norm_sqr` (the norm form `a·ā`, indefinite for split types), `norm`, `normalize`, `inv`, `dot`, `cross` (the 7D cross product on octonions, the 3D one on quaternions), `commutator`, `associator`.
 - **Analysis**: `exp`, `ln`, `powf`, `pow`, `powi`. These are well defined for every power-associative algebra here, sedenions included.
 - **Coordinates**: `From<[T; 8]>` and back, `basis(n)`, `coeff(i)`, `from_fn`. The layout is `#[repr(C)]` and matches `[T; 8]`.
-- **Formatting**: `Display` prints `1 + 2e₁ - e₃ - 3e₇`, `{:#}` prints `1 + 2*e1 - e3 - 3*e7`, and `Debug` prints `Octonion[1, 2, 0, -1, 0, 0, 0, -3]`.
+- **Formatting**: `Display` prints `1 + 2e₁ - e₃ - 3e₇`, `{:#}` prints `1 + 2*e1 - e3 - 3*e7`, and `Debug` prints `Octonion[1, 2, 0, -1, 0, 0, 0, -3]`. Width, fill, alignment, `+` and precision all work; terms that round to zero at the given precision are dropped.
 
 ```rust
 use octonion::*;

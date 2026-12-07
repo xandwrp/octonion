@@ -1,7 +1,7 @@
 use core::fmt::Debug;
 use core::ops::{Add, Mul, Neg, Sub};
 
-use crate::scalar::{Field, Real, Scalar};
+use crate::scalar::{Field, OrderedField, Real, Scalar};
 
 /// A unital algebra over a [`Scalar`]: values you can add, subtract, negate and multiply.
 ///
@@ -26,6 +26,9 @@ pub trait Algebra:
     /// The real number type each coordinate is made of.
     type Scalar: Scalar;
 
+    #[doc(hidden)]
+    const SPLIT: bool = false;
+
     /// The element with real part `s` and every imaginary part zero.
     ///
     /// ```
@@ -40,12 +43,20 @@ pub trait Algebra:
     /// `(a * b).conj() == b.conj() * a.conj()`, and `a * a.conj()` is the real
     /// number [`norm_sqr`](Algebra::norm_sqr).
     fn conj(self) -> Self;
-    /// The squared Euclidean length: the sum of the squares of every coordinate.
+    /// The norm form `a * a.conj()`, a real number.
     ///
-    /// Exact for integer scalars, and needs no square root.
+    /// In a [`Euclidean`] algebra this is the squared length, the sum of the
+    /// squares of every coordinate. In a split algebra the coordinates past
+    /// each `Plus` doubling count negatively, so it can be zero or negative
+    /// for a nonzero value. Exact for integer scalars, and needs no square root.
     fn norm_sqr(self) -> Self::Scalar;
     /// Multiplies every coordinate by `s`. For the built-in types `a * s` and `s * a` do the same.
     fn scale(self, s: Self::Scalar) -> Self;
+
+    #[doc(hidden)]
+    fn sum_sq(self) -> Self::Scalar {
+        self.norm_sqr()
+    }
 
     /// The additive identity.
     fn zero() -> Self {
@@ -101,11 +112,12 @@ pub trait Algebra:
         (self * b) * c - self * (b * c)
     }
 
-    /// The two-sided inverse `conj(a) / |a|²`, or `None` for zero.
+    /// The two-sided inverse `conj(a) / norm_sqr(a)`, or `None` when the norm is zero.
     ///
-    /// Only for [`Division`] algebras: real, complex, quaternion and octonion over
-    /// `f32` or `f64`. In an octonion it cancels from either side:
-    /// `a.inv() * (a * b) == b` and `(b * a) * a.inv() == b`.
+    /// For every [`Composition`] algebra over a [`Field`]. In a [`Division`]
+    /// algebra only zero has no inverse; in a split algebra the null values,
+    /// whose norm is zero, have none either. In an octonion it cancels from
+    /// either side: `a.inv() * (a * b) == b` and `(b * a) * a.inv() == b`.
     ///
     /// ```
     /// use octonion::*;
@@ -116,7 +128,8 @@ pub trait Algebra:
     /// ```
     fn inv(self) -> Option<Self>
     where
-        Self: Division,
+        Self: Composition,
+        Self::Scalar: Field,
     {
         let (b, n, k) = rescaled(self);
         if n == Self::Scalar::ZERO {
@@ -158,10 +171,11 @@ pub trait Algebra:
 
     /// An integer power that may be negative: `powi(-n)` is `inv().pow(n)`.
     ///
-    /// `None` only when `n` is negative and `self` is zero.
+    /// `None` only when `n` is negative and `self` has no inverse.
     fn powi(self, n: i32) -> Option<Self>
     where
-        Self: Division + PowerAssociative,
+        Self: Composition + PowerAssociative,
+        Self::Scalar: Field,
     {
         if n < 0 {
             Some(self.inv()?.pow(n.unsigned_abs()))
@@ -207,6 +221,7 @@ pub trait Algebra:
     /// ```
     fn norm(self) -> Self::Scalar
     where
+        Self: Euclidean,
         Self::Scalar: Real,
     {
         let (_, n, k) = rescaled(self);
@@ -217,6 +232,7 @@ pub trait Algebra:
     /// use [`try_normalize`](Algebra::try_normalize) to catch it.
     fn normalize(self) -> Self
     where
+        Self: Euclidean,
         Self::Scalar: Real,
     {
         let (b, n, _) = rescaled(self);
@@ -226,6 +242,7 @@ pub trait Algebra:
     /// `self` scaled to length 1, or `None` for zero.
     fn try_normalize(self) -> Option<Self>
     where
+        Self: Euclidean,
         Self::Scalar: Real,
     {
         let (b, n, _) = rescaled(self);
@@ -250,7 +267,7 @@ pub trait Algebra:
     /// ```
     fn exp(self) -> Self
     where
-        Self: PowerAssociative,
+        Self: Euclidean + PowerAssociative,
         Self::Scalar: Real,
     {
         let v = self.im();
@@ -259,8 +276,7 @@ pub trait Algebra:
         if t == Self::Scalar::ZERO {
             return Self::from_re(e);
         }
-        let sinc = if t == Self::Scalar::ZERO { Self::Scalar::ONE } else { Real::sin(t) / t };
-        Self::from_re(e * Real::cos(t)) + v.scale(e * sinc)
+        Self::from_re(e * Real::cos(t)) + v.scale(e * (Real::sin(t) / t))
     }
 
     /// The principal logarithm, the inverse of [`exp`](Algebra::exp) with the
@@ -276,7 +292,7 @@ pub trait Algebra:
     /// ```
     fn ln(self) -> Self
     where
-        Self: Coords + PowerAssociative,
+        Self: Coords + Euclidean + PowerAssociative,
         Self::Scalar: Real,
     {
         let re = self.re();
@@ -306,7 +322,7 @@ pub trait Algebra:
     /// ```
     fn powf(self, s: Self::Scalar) -> Self
     where
-        Self: Coords + PowerAssociative,
+        Self: Coords + Euclidean + PowerAssociative,
         Self::Scalar: Real,
     {
         if self.is_zero() {
@@ -332,9 +348,10 @@ pub(crate) fn rescaled<A: Algebra>(a: A) -> (A, A::Scalar, A::Scalar)
 where
     A::Scalar: Field,
 {
-    let n = a.norm_sqr();
-    match <A::Scalar as Field>::rescale(n) {
-        None => (a, n, A::Scalar::ONE),
+    let size = a.sum_sq();
+    match <A::Scalar as Field>::rescale(size) {
+        None if A::SPLIT => (a, a.norm_sqr(), A::Scalar::ONE),
+        None => (a, size, A::Scalar::ONE),
         Some(k) => {
             let b = a.scale(k);
             (b, b.norm_sqr(), k)
@@ -364,7 +381,8 @@ pub trait Coords: Algebra {
 
     /// The Euclidean inner product: the sum of the products of matching coordinates.
     ///
-    /// Equal to `(a * b.conj()).re()`, and exact for integer scalars.
+    /// Exact for integer scalars, and in a [`Euclidean`] algebra equal to
+    /// `(a * b.conj()).re()`.
     fn dot(self, rhs: Self) -> Self::Scalar {
         let mut acc = Self::Scalar::ZERO;
         for i in 0..Self::DIM {
@@ -433,10 +451,13 @@ pub trait Associative: Alternative {}
 )]
 pub trait Commutative: Algebra {}
 
-/// The norm multiplies: `|a * b| == |a| * |b|`, so nonzero values never multiply to zero.
+/// The norm multiplies: `(a * b).norm_sqr() == a.norm_sqr() * b.norm_sqr()`.
 ///
-/// True up to octonions. Unlocks [`cross`](Algebra::cross), and with a
-/// [`Field`] scalar, [`Division`].
+/// True up to octonions, split versions included. Unlocks
+/// [`cross`](Algebra::cross), and with a [`Field`] scalar
+/// [`inv`](Algebra::inv). In a [`Euclidean`] algebra over an [`OrderedField`]
+/// it also means nonzero values never multiply to zero, which is
+/// [`Division`]; split algebras keep the law but have zero divisors.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not known to preserve the norm",
     label = "`|a * b|` may differ from `|a| * |b|` here, and nonzero values may multiply to zero",
@@ -444,11 +465,35 @@ pub trait Commutative: Algebra {}
 )]
 pub trait Composition: Algebra {}
 
-/// Every nonzero value has an inverse: a [`Composition`] algebra over a scalar
-/// that can divide.
+/// The norm is the sum of the squares of the coordinates, so over an
+/// [`OrderedField`] only zero has norm zero.
 ///
-/// Implemented automatically. Unlocks [`inv`](Algebra::inv),
-/// [`powi`](Algebra::powi) and the `/` operator between two values.
-pub trait Division: Composition<Scalar: Field> {}
+/// True for the scalars and every doubling with [`Minus`](crate::Minus).
+/// Split algebras, built with [`Plus`](crate::Plus), have an indefinite norm
+/// and do not get it. Unlocks [`norm`](Algebra::norm),
+/// [`normalize`](Algebra::normalize), [`exp`](Algebra::exp),
+/// [`ln`](Algebra::ln) and [`powf`](Algebra::powf), which all assume a
+/// positive length.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` does not have a Euclidean norm",
+    label = "this needs `norm_sqr` to be a sum of squares, positive for every nonzero value",
+    note = "split algebras, built with `Plus`, have an indefinite norm: nonzero values can have norm zero or below, so lengths, `exp` and `ln` are not defined the Euclidean way"
+)]
+pub trait Euclidean: Algebra {}
 
-impl<A: Composition<Scalar: Field>> Division for A {}
+/// Every nonzero value has an inverse: a [`Euclidean`] [`Composition`]
+/// algebra over an [`OrderedField`].
+///
+/// Real, complex, quaternion and octonion over `f32`, `f64` or an exact
+/// ordered field. Split algebras, and fields like the complex numbers where a
+/// sum of squares can vanish, do not qualify. Implemented automatically.
+/// Unlocks the `/` operator between two values.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a division algebra: some nonzero values have no inverse",
+    label = "`/` needs every nonzero value to be invertible",
+    note = "division algebras are real, complex, quaternion and octonion with Euclidean norm, over `f32`, `f64` or another `OrderedField`",
+    note = "`a.inv()` still works on any composition algebra over a field, returning `None` for values without an inverse"
+)]
+pub trait Division: Composition<Scalar: OrderedField> + Euclidean {}
+
+impl<A: Composition<Scalar: OrderedField> + Euclidean> Division for A {}

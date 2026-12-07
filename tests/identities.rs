@@ -219,7 +219,11 @@ fn debug_is_flat() {
     let o = Octonion::from([1i64, 2, 3, 4, 5, 6, 7, 8]);
     assert_eq!(format!("{o:?}"), "Octonion[1, 2, 3, 4, 5, 6, 7, 8]");
     assert_eq!(format!("{:?}", Quaternion::from([1i64, 0, 0, -1])), "Quaternion[1, 0, 0, -1]");
-    assert!(format!("{:?}", CD(Sedenion::<i64>::one(), Sedenion::zero())).starts_with("CD32["));
+    let big: CD<Sedenion<i64>> = CD::new(Sedenion::one(), Sedenion::zero());
+    assert!(format!("{big:?}").starts_with("CD32["));
+    let split: CD<Sedenion<i64>, Plus> = CD::new(Sedenion::one(), Sedenion::zero());
+    assert!(format!("{split:?}").starts_with("SplitCD32["));
+    assert_eq!(format!("{:?}", SplitOctonion::<i64>::basis(4)), "SplitOctonion[0, 0, 0, 0, 1, 0, 0, 0]");
 }
 
 #[test]

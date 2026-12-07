@@ -2,7 +2,7 @@ use core::fmt;
 use core::marker::PhantomData;
 use core::ops::{Add, Mul, Neg, Sub};
 
-use crate::algebra::{Algebra, Alternative, Associative, Composition, PowerAssociative};
+use crate::algebra::{Algebra, Alternative, Associative, Composition, Euclidean, PowerAssociative};
 
 type Brand<'id> = PhantomData<fn(&'id ()) -> &'id ()>;
 
@@ -122,22 +122,39 @@ impl<'id, A: Alternative> Mul for Span<'id, A> {
 impl<'id, A: Alternative> Algebra for Span<'id, A> {
     type Scalar = A::Scalar;
 
+    #[inline]
     fn from_re(s: Self::Scalar) -> Self {
         Span::wrap(A::from_re(s))
     }
 
+    #[inline]
     fn re(&self) -> Self::Scalar {
         self.value.re()
     }
 
+    const SPLIT: bool = A::SPLIT;
+
+    #[inline]
     fn conj(self) -> Self {
         Span::wrap(self.value.conj())
     }
 
+    #[inline]
+    fn im(self) -> Self {
+        Span::wrap(self.value.im())
+    }
+
+    #[inline]
+    fn sum_sq(self) -> Self::Scalar {
+        self.value.sum_sq()
+    }
+
+    #[inline]
     fn norm_sqr(self) -> Self::Scalar {
         self.value.norm_sqr()
     }
 
+    #[inline]
     fn scale(self, s: Self::Scalar) -> Self {
         Span::wrap(self.value.scale(s))
     }
@@ -147,3 +164,4 @@ impl<'id, A: Alternative> PowerAssociative for Span<'id, A> {}
 impl<'id, A: Alternative> Alternative for Span<'id, A> {}
 impl<'id, A: Alternative> Associative for Span<'id, A> {}
 impl<'id, A: Alternative + Composition> Composition for Span<'id, A> {}
+impl<'id, A: Alternative + Euclidean> Euclidean for Span<'id, A> {}

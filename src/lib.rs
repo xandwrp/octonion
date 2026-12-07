@@ -15,19 +15,23 @@ mod ops;
 mod scalar;
 
 pub use algebra::{
-    Algebra, Alternative, Associative, Commutative, Composition, Coords, Division,
+    Algebra, Alternative, Associative, Commutative, Composition, Coords, Division, Euclidean,
     PowerAssociative,
 };
 pub use artin::{Span, artin};
 pub use bracket::{BracketError, Bracketing, MAX_OPERANDS, Products, Tree, Trees};
-pub use cd::CD;
+pub use cd::{CD, Minus, Plus, Sign};
 pub use level::{
     AlternativeLevel, AssociativeLevel, Beyond, CayleyDickson, CommutativeLevel, Complexes,
     CompositionLevel, Level, Octonions, PowerAssociativeLevel, Quaternions, Reals, Sedenions,
 };
-pub use scalar::{Field, Real, Scalar};
+pub use scalar::{Field, OrderedField, Real, Scalar};
 
 /// Complex numbers: 2 coordinates, commutative and associative.
+///
+/// `T` must be a scalar like `f64` or `i64`. Every alias here is nested
+/// doubling, so `Octonion<Complex<f64>>` is not the complexified octonions:
+/// it is the same type as `Sedenion<f64>`.
 pub type Complex<T> = CD<T>;
 /// Quaternions: 4 coordinates, associative but not commutative.
 pub type Quaternion<T> = CD<CD<T>>;
@@ -37,3 +41,34 @@ pub type Octonion<T> = CD<CD<CD<T>>>;
 /// Sedenions: 16 coordinates, only power-associative. Nonzero sedenions can
 /// multiply to zero.
 pub type Sedenion<T> = CD<CD<CD<CD<T>>>>;
+
+/// Split-complex numbers: `a + b·j` with `j² = +1`. Commutative and associative,
+/// with norm `a² - b²`.
+pub type SplitComplex<T> = CD<T, Plus>;
+/// Split-quaternions: quaternions doubled with `ℓ² = +1`, isomorphic to 2×2
+/// real matrices. Associative, norm of signature (2, 2).
+pub type SplitQuaternion<T> = CD<CD<T>, Plus>;
+/// Split-octonions: quaternions doubled with `ℓ² = +1`. Alternative, and the
+/// norm still multiplies, but it has signature (4, 4), so there are zero
+/// divisors and no `/`. `e₄` to `e₇` square to `+1`.
+///
+/// ```
+/// use octonion::*;
+/// let l = SplitOctonion::<i64>::basis(4);
+/// assert_eq!(l * l, SplitOctonion::one());
+/// assert_eq!((SplitOctonion::one() + l) * (SplitOctonion::one() - l), SplitOctonion::zero());
+/// ```
+///
+/// Without a Euclidean norm there is no `/`, `norm`, `exp` or `ln`:
+///
+/// ```compile_fail
+/// use octonion::*;
+/// let a = SplitOctonion::<f64>::one();
+/// let _ = a / a;
+/// ```
+///
+/// ```compile_fail
+/// use octonion::*;
+/// let _ = SplitOctonion::<f64>::one().norm();
+/// ```
+pub type SplitOctonion<T> = CD<CD<CD<T>>, Plus>;

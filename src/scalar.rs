@@ -1,7 +1,7 @@
 use core::fmt::Debug;
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
-use crate::algebra::{Algebra, Coords};
+use crate::algebra::{Algebra, Coords, Euclidean};
 use crate::level::{CayleyDickson, Reals};
 
 /// A real number type for coordinates: `f32`, `f64`, or a signed integer.
@@ -28,10 +28,12 @@ pub trait Scalar:
 #[diagnostic::on_unimplemented(
     message = "`{Self}` has no exact division, so inverses are not available",
     label = "this needs scalars that can divide",
-    note = "build the algebra over `f32` or `f64` to get `inv()`, e.g. `Octonion<f64>`"
+    note = "build the algebra over `f32`, `f64` or your own exact field type, e.g. `Octonion<f64>`",
+    note = "in generic code, require it with `where A::Scalar: Field`"
 )]
 pub trait Field: Scalar + Div<Output = Self> {
     #[doc(hidden)]
+    #[inline]
     fn rescale(norm_sqr: Self) -> Option<Self> {
         let _ = norm_sqr;
         None
@@ -97,6 +99,8 @@ macro_rules! scalar {
         impl CayleyDickson for $t {
             type Level = Reals;
         }
+
+        impl Euclidean for $t {}
     )*};
 }
 
@@ -110,6 +114,22 @@ scalar! {
     f32 => 0.0, 1.0;
     f64 => 0.0, 1.0;
 }
+
+/// A [`Field`] with an order, where a sum of squares is zero only when every term is.
+///
+/// `f32`, `f64`, or an exact type like the rationals. This is what makes a
+/// [`Euclidean`] norm vanish only at zero, so [`Division`](crate::Division)
+/// asks for it. Fields like the complex numbers or the integers mod a prime do
+/// not qualify: over them even octonions have zero divisors.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not known to be an ordered field",
+    label = "a sum of squares might vanish over `{Self}`, so nonzero values might have no inverse",
+    note = "implement `OrderedField` only if a sum of squares of `{Self}` values is zero only when every one is zero"
+)]
+pub trait OrderedField: Field + PartialOrd {}
+
+impl OrderedField for f32 {}
+impl OrderedField for f64 {}
 
 macro_rules! float_field {
     ($($t:ident => $bits:ident, $exp:literal, $shift:literal);*) => {$(
@@ -148,7 +168,7 @@ float_field! {
     label = "this needs real-valued scalars with transcendental functions",
     note = "use `f32` or `f64`, with the `std` feature (on by default) or the `libm` feature under `no_std`"
 )]
-pub trait Real: Field + PartialOrd {
+pub trait Real: OrderedField {
     /// π.
     const PI: Self;
 
