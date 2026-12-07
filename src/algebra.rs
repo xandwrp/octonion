@@ -1,7 +1,7 @@
 use core::fmt::Debug;
 use core::ops::{Add, Mul, Neg, Sub};
 
-use crate::scalar::{Field, Scalar};
+use crate::scalar::{Field, Real, Scalar};
 
 pub trait Algebra:
     Copy
@@ -55,6 +55,110 @@ pub trait Algebra:
             Some(self.conj().scale(Self::Scalar::ONE / n))
         }
     }
+
+    fn pow(self, n: u32) -> Self
+    where
+        Self: PowerAssociative,
+    {
+        let mut base = self;
+        let mut n = n;
+        let mut acc = Self::one();
+        while n > 0 {
+            if n & 1 == 1 {
+                acc = acc * base;
+            }
+            base = base * base;
+            n >>= 1;
+        }
+        acc
+    }
+
+    fn powi(self, n: i32) -> Option<Self>
+    where
+        Self: Division + PowerAssociative,
+    {
+        if n < 0 {
+            Some(self.inv()?.pow(n.unsigned_abs()))
+        } else {
+            Some(self.pow(n as u32))
+        }
+    }
+
+    fn cross(self, rhs: Self) -> Self
+    where
+        Self: Composition,
+    {
+        (self.im() * rhs.im()).im()
+    }
+
+    fn norm(self) -> Self::Scalar
+    where
+        Self::Scalar: Real,
+    {
+        Real::sqrt(self.norm_sqr())
+    }
+
+    fn normalize(self) -> Self
+    where
+        Self::Scalar: Real,
+    {
+        self.scale(Self::Scalar::ONE / self.norm())
+    }
+
+    fn try_normalize(self) -> Option<Self>
+    where
+        Self::Scalar: Real,
+    {
+        let n = self.norm();
+        if n == Self::Scalar::ZERO {
+            None
+        } else {
+            Some(self.scale(Self::Scalar::ONE / n))
+        }
+    }
+
+    fn exp(self) -> Self
+    where
+        Self: PowerAssociative,
+        Self::Scalar: Real,
+    {
+        let v = self.im();
+        let t = v.norm();
+        let e = Real::exp(self.re());
+        let sinc = if t == Self::Scalar::ZERO { Self::Scalar::ONE } else { Real::sin(t) / t };
+        Self::from_re(e * Real::cos(t)) + v.scale(e * sinc)
+    }
+
+    fn ln(self) -> Self
+    where
+        Self: Coords + PowerAssociative,
+        Self::Scalar: Real,
+    {
+        let re = self.re();
+        let v = self.im();
+        let t = v.norm();
+        if t == Self::Scalar::ZERO && Self::DIM == 1 {
+            return Self::from_re(Real::ln(re));
+        }
+        let r = Self::from_re(Real::ln(self.norm()));
+        let theta = Real::atan2(t, re);
+        if t == Self::Scalar::ZERO {
+            r + Self::basis(1).scale(theta)
+        } else {
+            r + v.scale(theta / t)
+        }
+    }
+
+    fn powf(self, s: Self::Scalar) -> Self
+    where
+        Self: Coords + PowerAssociative,
+        Self::Scalar: Real,
+    {
+        if self.is_zero() {
+            return self;
+        }
+        self.ln().scale(s).exp()
+    }
 }
 
 pub trait Coords: Algebra {
@@ -62,6 +166,14 @@ pub trait Coords: Algebra {
 
     fn from_fn(f: impl FnMut(usize) -> Self::Scalar) -> Self;
     fn coeff(&self, i: usize) -> Self::Scalar;
+
+    fn dot(self, rhs: Self) -> Self::Scalar {
+        let mut acc = Self::Scalar::ZERO;
+        for i in 0..Self::DIM {
+            acc = acc + self.coeff(i) * rhs.coeff(i);
+        }
+        acc
+    }
 
     fn basis(n: usize) -> Self {
         assert!(

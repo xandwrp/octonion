@@ -1,6 +1,9 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "std")]
+extern crate std;
+
 mod algebra;
 mod artin;
 mod bracket;
@@ -20,7 +23,7 @@ pub use level::{
     AlternativeLevel, AssociativeLevel, Beyond, CayleyDickson, CommutativeLevel, Complexes,
     CompositionLevel, Level, Octonions, PowerAssociativeLevel, Quaternions, Reals, Sedenions,
 };
-pub use scalar::{Field, Scalar};
+pub use scalar::{Field, Real, Scalar};
 
 pub type Complex<T> = CD<T>;
 pub type Quaternion<T> = CD<CD<T>>;

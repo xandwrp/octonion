@@ -87,3 +87,113 @@ scalar! {
 
 impl Field for f32 {}
 impl Field for f64 {}
+
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` has no square root, exponential or logarithm here",
+    label = "this needs real-valued scalars with transcendental functions",
+    note = "use `f32` or `f64`, with the `std` feature (on by default) or the `libm` feature under `no_std`"
+)]
+pub trait Real: Field + PartialOrd {
+    const PI: Self;
+
+    fn sqrt(self) -> Self;
+    fn exp(self) -> Self;
+    fn ln(self) -> Self;
+    fn sin(self) -> Self;
+    fn cos(self) -> Self;
+    fn atan2(self, x: Self) -> Self;
+}
+
+#[cfg(feature = "std")]
+macro_rules! real {
+    ($($t:ident),*) => {$(
+        impl Real for $t {
+            const PI: Self = core::$t::consts::PI;
+
+            fn sqrt(self) -> Self {
+                $t::sqrt(self)
+            }
+
+            fn exp(self) -> Self {
+                $t::exp(self)
+            }
+
+            fn ln(self) -> Self {
+                $t::ln(self)
+            }
+
+            fn sin(self) -> Self {
+                $t::sin(self)
+            }
+
+            fn cos(self) -> Self {
+                $t::cos(self)
+            }
+
+            fn atan2(self, x: Self) -> Self {
+                $t::atan2(self, x)
+            }
+        }
+    )*};
+}
+
+#[cfg(feature = "std")]
+real!(f32, f64);
+
+#[cfg(all(not(feature = "std"), feature = "libm"))]
+impl Real for f32 {
+    const PI: Self = core::f32::consts::PI;
+
+    fn sqrt(self) -> Self {
+        libm::sqrtf(self)
+    }
+
+    fn exp(self) -> Self {
+        libm::expf(self)
+    }
+
+    fn ln(self) -> Self {
+        libm::logf(self)
+    }
+
+    fn sin(self) -> Self {
+        libm::sinf(self)
+    }
+
+    fn cos(self) -> Self {
+        libm::cosf(self)
+    }
+
+    fn atan2(self, x: Self) -> Self {
+        libm::atan2f(self, x)
+    }
+}
+
+#[cfg(all(not(feature = "std"), feature = "libm"))]
+impl Real for f64 {
+    const PI: Self = core::f64::consts::PI;
+
+    fn sqrt(self) -> Self {
+        libm::sqrt(self)
+    }
+
+    fn exp(self) -> Self {
+        libm::exp(self)
+    }
+
+    fn ln(self) -> Self {
+        libm::log(self)
+    }
+
+    fn sin(self) -> Self {
+        libm::sin(self)
+    }
+
+    fn cos(self) -> Self {
+        libm::cos(self)
+    }
+
+    fn atan2(self, x: Self) -> Self {
+        libm::atan2(self, x)
+    }
+}
