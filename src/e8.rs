@@ -10,8 +10,17 @@
 //! exactly when the set of coordinates where `v` is odd is one of the 16 words
 //! of a Hamming code: empty, all eight, or one of 14 four-element blocks. Of
 //! the 30 such codes on eight coordinates, 7 give a set closed under this
-//! crate's multiplication, and they are the 7 maximal orders. This module uses
-//! the one whose blocks through the real unit are
+//! crate's multiplication, and they are the 7 maximal orders.
+//!
+//! All 7 are here, as [`Integral<O>`] with `O` one of [`Order1`] to
+//! [`Order7`]. The more obvious code, each Fano line plus the real unit
+//! (Kirmse's), is not closed; swapping the real unit with `eₖ` in it gives
+//! `Orderk`. They are isomorphic rings, but they are different sets of
+//! points, so the type keeps them apart, and [`Integral::to_order`] moves a
+//! point between them when it lies in both.
+//!
+//! [`IntegralOctonion`] is [`Integral<Order1>`], the default. Its blocks
+//! through the real unit are
 //!
 //! ```text
 //! {0 1 2 3} {0 1 4 5} {0 3 4 6} {0 2 5 6} {0 2 4 7} {0 3 5 7} {0 1 6 7}
@@ -19,8 +28,8 @@
 //!
 //! together with their complements. Its first block makes the Hurwitz
 //! quaternions `½(±1 ± i ± j ± k)` integral, so the quaternion half of an
-//! integral octonion is a Hurwitz quaternion. The more obvious code built from
-//! the Fano lines plus the real unit (Kirmse's) is not closed, and is not used.
+//! integral octonion is a Hurwitz quaternion. `Order2` and `Order3` share
+//! that property; `Order4` to `Order7` do not.
 //!
 //! ```
 //! use octonion::e8::IntegralOctonion;
@@ -33,35 +42,94 @@
 //! assert!(h.is_unit());
 //! assert_eq!(h.to_string(), "½(1 + e₁ + e₂ + e₃)");
 //! assert!(IntegralOctonion::from_doubled(octonion(1, 1, 1, 0, 1, 0, 0, 0)).is_none());
+//!
+//! use octonion::e8::{Integral, Order5};
+//! let g = Integral::<Order5>::from_doubled(octonion(1, 0, 0, 1, 0, 1, 1, 0)).unwrap();
+//! assert!(g.is_unit());
+//! assert_eq!(g.to_order::<octonion::e8::Order1>(), None);
 //! ```
 
 use core::fmt;
+use core::hash::Hash;
 use core::iter::Sum;
+use core::marker::PhantomData;
 use core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use crate::algebra::{Algebra, Coords};
 use crate::{Octonion, octonion};
 
-const BLOCKS: [u8; 14] = [
-    0x0F, 0x33, 0x59, 0x65, 0x95, 0xA9, 0xC3, 0xF0, 0xCC, 0xA6, 0x9A, 0x6A, 0x56, 0x3C,
-];
+const LINES: [[u32; 3]; 7] = [[1, 2, 3], [1, 4, 5], [1, 7, 6], [2, 4, 6], [2, 5, 7], [3, 4, 7], [3, 6, 5]];
 
-const CODE: [u8; 16] = [
-    0x00, 0xFF, 0x0F, 0x33, 0x59, 0x65, 0x95, 0xA9, 0xC3, 0xF0, 0xCC, 0xA6, 0x9A, 0x6A, 0x56, 0x3C,
-];
+const fn code(k: u32) -> [u8; 16] {
+    let mut c = [0u8; 16];
+    c[1] = 0xFF;
+    let mut n = 0;
+    while n < 7 {
+        let [a, b, d] = LINES[n];
+        let m = 1 | 1 << a | 1 << b | 1 << d;
+        let m = (m & !(1 | 1 << k)) | (m >> k & 1) | (m & 1) << k;
+        c[2 + n] = m;
+        c[9 + n] = !m;
+        n += 1;
+    }
+    c
+}
 
-/// A point of the E8 lattice as an octonion: a Cayley integer. See the [module docs](self).
+mod sealed {
+    pub trait Sealed {}
+}
+
+/// One of the 7 maximal orders of the octonions: which half-integer points
+/// count as integral. See the [module docs](self).
+///
+/// Sealed: [`Order1`] to [`Order7`] are the only ones, because no other
+/// choice is closed under multiplication.
+pub trait Order: sealed::Sealed + Copy + Eq + Hash + Default + fmt::Debug + 'static {
+    /// The `k` in `Orderk`: this order is Kirmse's code with the real unit
+    /// and `eₖ` swapped.
+    const K: u32;
+
+    /// The 16 code words as bit masks, bit `i` for coordinate `i`: a point
+    /// `v / 2` is in this order exactly when the coordinates where `v` is odd
+    /// form one of these. The first two are `0x00` and `0xFF`, then the 14
+    /// four-element blocks.
+    const CODE: [u8; 16];
+}
+
+macro_rules! orders {
+    ($($name:ident = $k:literal),*) => {$(
+        #[doc = concat!("The maximal order made by swapping the real unit with `e", stringify!($k), "` in Kirmse's code.")]
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
+        pub struct $name;
+
+        impl sealed::Sealed for $name {}
+
+        impl Order for $name {
+            const K: u32 = $k;
+            const CODE: [u8; 16] = code($k);
+        }
+    )*};
+}
+
+orders!(Order1 = 1, Order2 = 2, Order3 = 3, Order4 = 4, Order5 = 5, Order6 = 6, Order7 = 7);
+
+/// The integral octonions of the default order, [`Order1`]. See the [module docs](self).
+pub type IntegralOctonion = Integral<Order1>;
+
+/// A point of the E8 lattice as an octonion: a Cayley integer in the order `O`.
+/// See the [module docs](self); [`IntegralOctonion`] is the default order.
 ///
 /// Stored as twice its value, an [`Octonion<i64>`], so every operation is
 /// exact. Sums, differences, products and conjugates of integral octonions are
 /// integral again; [`from_doubled`](Self::from_doubled) and
 /// [`nearest`](Self::nearest) are the ways in.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub struct IntegralOctonion {
+pub struct Integral<O: Order> {
     doubled: Octonion<i64>,
+    order: PhantomData<O>,
 }
 
-impl IntegralOctonion {
+impl<O: Order> Integral<O> {
     /// Zero.
     pub const ZERO: Self = Self::raw(Octonion::<i64>::ZERO);
     /// One.
@@ -82,7 +150,12 @@ impl IntegralOctonion {
     pub const E7: Self = Self::raw(octonion(0, 0, 0, 0, 0, 0, 0, 2));
 
     const fn raw(doubled: Octonion<i64>) -> Self {
-        IntegralOctonion { doubled }
+        Integral { doubled, order: PhantomData }
+    }
+
+    fn in_code(v: Octonion<i64>) -> bool {
+        let odd = (0..8).fold(0u8, |m, i| m | (((v[i] & 1) as u8) << i));
+        O::CODE.contains(&odd)
     }
 
     /// The integral octonion `v / 2`, or `None` if that is not a lattice point.
@@ -96,8 +169,22 @@ impl IntegralOctonion {
     /// ```
     #[must_use]
     pub fn from_doubled(v: Octonion<i64>) -> Option<Self> {
-        let odd = (0..8).fold(0u8, |m, i| m | (((v[i] & 1) as u8) << i));
-        CODE.contains(&odd).then_some(Self::raw(v))
+        Self::in_code(v).then_some(Self::raw(v))
+    }
+
+    /// The same point in the order `P`, or `None` if it is not integral there.
+    /// Points with whole-number coordinates are in every order.
+    ///
+    /// ```
+    /// use octonion::e8::{IntegralOctonion, Order2, Order4};
+    /// use octonion::prelude::*;
+    /// let h = IntegralOctonion::from_doubled(octonion(1, 1, 1, 1, 0, 0, 0, 0)).unwrap();
+    /// assert!(h.to_order::<Order2>().is_some());
+    /// assert!(h.to_order::<Order4>().is_none());
+    /// ```
+    #[must_use]
+    pub fn to_order<P: Order>(self) -> Option<Integral<P>> {
+        Integral::<P>::from_doubled(self.doubled)
     }
 
     /// Twice the value, as integers.
@@ -163,7 +250,7 @@ impl IntegralOctonion {
                 return Self::raw(v);
             }
             let m = n - 16;
-            let (block, signs) = (BLOCKS[m / 16], m % 16);
+            let (block, signs) = (O::CODE[2 + m / 16], m % 16);
             let mut v = Octonion::<i64>::ZERO;
             let mut k = 0;
             for i in 0..8 {
@@ -197,7 +284,7 @@ impl IntegralOctonion {
         }
         let mut best = None;
         let mut best_d = f64::INFINITY;
-        for word in CODE {
+        for word in O::CODE {
             let mut v = Octonion::<i64>::ZERO;
             let mut d = 0.0;
             for i in 0..8 {
@@ -242,7 +329,7 @@ impl IntegralOctonion {
         let p = u * w.conj();
         let mut best = Octonion::<i64>::ZERO;
         let mut best_d = i128::MAX;
-        for word in CODE {
+        for word in O::CODE {
             let mut v = Octonion::<i64>::ZERO;
             let mut d = 0i128;
             for i in 0..8 {
@@ -285,32 +372,32 @@ fn nearest_with_parity(num: i128, den: i128, c: i128) -> i128 {
     if (num - den * z0).abs() <= (num - den * z1).abs() { z0 } else { z1 }
 }
 
-impl Default for IntegralOctonion {
+impl<O: Order> Default for Integral<O> {
     /// One, matching [`Octonion`]'s default.
     fn default() -> Self {
         Self::ONE
     }
 }
 
-impl From<Octonion<i64>> for IntegralOctonion {
+impl<O: Order> From<Octonion<i64>> for Integral<O> {
     fn from(x: Octonion<i64>) -> Self {
         Self::raw(x.scale(2))
     }
 }
 
-impl From<IntegralOctonion> for Octonion<f64> {
-    fn from(x: IntegralOctonion) -> Self {
+impl<O: Order> From<Integral<O>> for Octonion<f64> {
+    fn from(x: Integral<O>) -> Self {
         Octonion::from_fn(|i| x.doubled[i] as f64 / 2.0)
     }
 }
 
-impl From<IntegralOctonion> for Octonion<f32> {
-    fn from(x: IntegralOctonion) -> Self {
+impl<O: Order> From<Integral<O>> for Octonion<f32> {
+    fn from(x: Integral<O>) -> Self {
         Octonion::from_fn(|i| x.doubled[i] as f32 / 2.0)
     }
 }
 
-impl Add for IntegralOctonion {
+impl<O: Order> Add for Integral<O> {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self {
@@ -318,7 +405,7 @@ impl Add for IntegralOctonion {
     }
 }
 
-impl Sub for IntegralOctonion {
+impl<O: Order> Sub for Integral<O> {
     type Output = Self;
 
     fn sub(self, rhs: Self) -> Self {
@@ -326,7 +413,7 @@ impl Sub for IntegralOctonion {
     }
 }
 
-impl Neg for IntegralOctonion {
+impl<O: Order> Neg for Integral<O> {
     type Output = Self;
 
     fn neg(self) -> Self {
@@ -334,7 +421,7 @@ impl Neg for IntegralOctonion {
     }
 }
 
-impl Mul for IntegralOctonion {
+impl<O: Order> Mul for Integral<O> {
     type Output = Self;
 
     fn mul(self, rhs: Self) -> Self {
@@ -342,7 +429,7 @@ impl Mul for IntegralOctonion {
     }
 }
 
-impl Mul<i64> for IntegralOctonion {
+impl<O: Order> Mul<i64> for Integral<O> {
     type Output = Self;
 
     fn mul(self, rhs: i64) -> Self {
@@ -350,39 +437,39 @@ impl Mul<i64> for IntegralOctonion {
     }
 }
 
-impl Mul<IntegralOctonion> for i64 {
-    type Output = IntegralOctonion;
+impl<O: Order> Mul<Integral<O>> for i64 {
+    type Output = Integral<O>;
 
-    fn mul(self, rhs: IntegralOctonion) -> IntegralOctonion {
+    fn mul(self, rhs: Integral<O>) -> Integral<O> {
         rhs * self
     }
 }
 
-impl AddAssign for IntegralOctonion {
+impl<O: Order> AddAssign for Integral<O> {
     fn add_assign(&mut self, rhs: Self) {
         *self = *self + rhs;
     }
 }
 
-impl SubAssign for IntegralOctonion {
+impl<O: Order> SubAssign for Integral<O> {
     fn sub_assign(&mut self, rhs: Self) {
         *self = *self - rhs;
     }
 }
 
-impl MulAssign for IntegralOctonion {
+impl<O: Order> MulAssign for Integral<O> {
     fn mul_assign(&mut self, rhs: Self) {
         *self = *self * rhs;
     }
 }
 
-impl Sum for IntegralOctonion {
+impl<O: Order> Sum for Integral<O> {
     fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
         iter.fold(Self::ZERO, Add::add)
     }
 }
 
-impl fmt::Display for IntegralOctonion {
+impl<O: Order> fmt::Display for Integral<O> {
     /// Whole-number points print like an [`Octonion`]; the others as `½(...)`
     /// around their doubled coordinates.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -397,9 +484,13 @@ impl fmt::Display for IntegralOctonion {
     }
 }
 
-impl fmt::Debug for IntegralOctonion {
+impl<O: Order> fmt::Debug for Integral<O> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("IntegralOctonion")?;
+        if O::K == 1 {
+            f.write_str("IntegralOctonion")?;
+        } else {
+            write!(f, "Integral<Order{}>", O::K)?;
+        }
         let mut list = f.debug_list();
         for i in 0..8 {
             list.entry(&Half(self.doubled[i]));
