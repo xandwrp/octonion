@@ -223,3 +223,23 @@ fn error_columns_count_characters() {
     assert_eq!(err, BracketError::SingleItem { at: 4 });
     assert!(err.to_string().contains("column 5"));
 }
+
+#[test]
+fn unclosed_at_every_stage() {
+    assert_eq!(Tree::parse("(").unwrap_err(), BracketError::Unclosed { at: 0 });
+    assert_eq!(Tree::parse("( a").unwrap_err(), BracketError::Unclosed { at: 0 });
+    assert_eq!(Tree::parse("x (").unwrap_err(), BracketError::Trailing { at: 2 });
+    assert_eq!(Tree::parse("((a b)").unwrap_err(), BracketError::Unclosed { at: 0 });
+}
+
+#[test]
+fn bracketing_tree_passes_through() {
+    let t = Tree::right(4);
+    assert_eq!(Bracketing::Tree(t).tree(4), t);
+}
+
+#[test]
+#[should_panic(expected = "the bracketing groups 3 values, but 4 were given")]
+fn bracketing_tree_mismatch_panics() {
+    let _ = Bracketing::Tree(Tree::left(3)).tree(4);
+}
