@@ -129,6 +129,8 @@ assert_eq!(p, (((a * b) * (a * b)) * b) * a);
 
 With the `e8` feature, `e8::IntegralOctonion` is the ring of Cayley integers: octonions whose coordinates are all whole or all halves, in a pattern that keeps products inside. Its points are the E8 lattice. It has 240 units, every norm is a whole number, it does exact division with remainder, and it can round any point of space to the nearest lattice point (the E8 quantizer).
 
+There are 7 ways to choose which half-integer points count, the 7 maximal orders, and all of them are available as `e8::Integral<Order1>` through `Integral<Order7>`. `IntegralOctonion` is `Integral<Order1>`, the one whose quaternion half is the Hurwitz quaternions.
+
 ```rust,ignore
 use octonion::e8::IntegralOctonion;
 use octonion::prelude::*;
@@ -144,7 +146,7 @@ assert_eq!(q.to_string(), "½(1 + e₁ + e₂ + e₃)");
 |---|---|---|
 | `std` | yes | `norm`, `normalize`, `exp`, `ln`, `powf` via the standard library's float functions |
 | `libm` | no | the same functions under `no_std`, via the `libm` crate |
-| `e8` | no | `e8::IntegralOctonion`: the Cayley integers, whose points are the E8 lattice |
+| `e8` | no | `e8::IntegralOctonion`: the Cayley integers, whose points are the E8 lattice, in any of its 7 maximal orders |
 | `bytemuck` | no | `Pod` and `Zeroable` for every type, so `bytemuck::cast_slice` views `&[Octonion<f32>]` as `&[f32]` (and back) with no copy, for GPU buffers and ML tensors |
 
 With neither, everything except those functions still works, and calling one tells you which feature to turn on.

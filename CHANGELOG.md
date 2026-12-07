@@ -24,7 +24,7 @@ The `e8` feature is back, with `e8::IntegralOctonion` rebuilt on top of `Octonio
 - 0.1 accepted points that were all whole numbers, or all halves with an odd-sum condition. That set is not closed under addition: `H + E1` fell outside it.
 - It had only 16 units, where the Cayley integers have 240.
 
-0.2 uses one of the 7 maximal orders for this crate's multiplication table. The tests check the 240 units, closure under multiplication, and that the number of lattice points of norm 1 and 2 is exactly E8's (240 and 2160). New in 0.2: `nearest` (the E8 quantizer) and exact `div_rem`.
+There are 7 maximal orders for this crate's multiplication table, and 0.2 has all of them: `e8::Integral<O>`, with `O` one of `Order1` to `Order7`. `IntegralOctonion` is `Integral<Order1>`, which contains the Hurwitz quaternions. `to_order` moves a point between orders when it is in both. For every order, the tests check the 240 units, closure under multiplication, and that the number of lattice points of norm 1 and 2 is exactly E8's (240 and 2160). New in 0.2: `nearest` (the E8 quantizer) and exact `div_rem`.
 
 Changes from 0.1's API:
 
