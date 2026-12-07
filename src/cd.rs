@@ -140,3 +140,67 @@ arrays! {
     8 => CD<CD<CD<T>>>,
     16 => CD<CD<CD<CD<T>>>>,
 }
+
+impl<T: Coords> fmt::Display for CD<T>
+where
+    T::Scalar: fmt::Display + PartialOrd,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let zero = T::Scalar::ZERO;
+        let mut first = true;
+        for i in 0..Self::DIM {
+            let c = self.coeff(i);
+            if c == zero {
+                continue;
+            }
+            let neg = c < zero;
+            let mag = if neg { -c } else { c };
+            match (first, neg) {
+                (true, true) => f.write_str("-")?,
+                (true, false) => {}
+                (false, true) => f.write_str(" - ")?,
+                (false, false) => f.write_str(" + ")?,
+            }
+            first = false;
+            if i == 0 || mag != T::Scalar::ONE {
+                match f.precision() {
+                    Some(p) => write!(f, "{mag:.p$}")?,
+                    None => write!(f, "{mag}")?,
+                }
+                if i > 0 && f.alternate() {
+                    f.write_str("*")?;
+                }
+            }
+            if i > 0 {
+                unit(f, i)?;
+            }
+        }
+        if first {
+            match f.precision() {
+                Some(p) => write!(f, "{zero:.p$}")?,
+                None => write!(f, "{zero}")?,
+            }
+        }
+        Ok(())
+    }
+}
+
+fn unit(f: &mut fmt::Formatter<'_>, i: usize) -> fmt::Result {
+    f.write_str("e")?;
+    if f.alternate() {
+        return write!(f, "{i}");
+    }
+    let mut digits = [0u8; 20];
+    let mut n = i;
+    let mut len = 0;
+    while n > 0 || len == 0 {
+        digits[len] = (n % 10) as u8;
+        n /= 10;
+        len += 1;
+    }
+    for &d in digits[..len].iter().rev() {
+        let sub = char::from_u32(0x2080 + d as u32).unwrap_or('?');
+        write!(f, "{sub}")?;
+    }
+    Ok(())
+}

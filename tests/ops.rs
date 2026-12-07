@@ -46,3 +46,16 @@ fn sums_and_associative_products() {
     assert_eq!(q.iter().product::<Quaternion<i64>>(), Quaternion::basis(3));
     assert_eq!(q.into_iter().product::<Quaternion<i64>>(), Quaternion::basis(3));
 }
+
+#[test]
+fn display_reads_like_math() {
+    let a = Octonion::from([1i64, 2, 0, -1, 0, 0, 0, -3]);
+    assert_eq!(a.to_string(), "1 + 2e₁ - e₃ - 3e₇");
+    assert_eq!(format!("{a:#}"), "1 + 2*e1 - e3 - 3*e7");
+    assert_eq!(Octonion::<i64>::zero().to_string(), "0");
+    assert_eq!((-Octonion::<i64>::basis(5)).to_string(), "-e₅");
+    let s = Sedenion::<i64>::basis(12) * 4;
+    assert_eq!(s.to_string(), "4e₁₂");
+    let q: Quaternion<f64> = Quaternion::from([0.5, -1.0 / 3.0, 0.0, 1.0]);
+    assert_eq!(format!("{q:.2}"), "0.50 - 0.33e₁ + e₃");
+}
