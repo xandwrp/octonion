@@ -48,26 +48,32 @@ macro_rules! scalar {
         impl Algebra for $t {
             type Scalar = $t;
 
+            #[inline]
             fn from_re(s: Self::Scalar) -> Self {
                 s
             }
 
+            #[inline]
             fn re(&self) -> Self::Scalar {
                 *self
             }
 
+            #[inline]
             fn conj(self) -> Self {
                 self
             }
 
+            #[inline]
             fn im(self) -> Self {
                 $zero
             }
 
+            #[inline]
             fn norm_sqr(self) -> Self::Scalar {
                 self * self
             }
 
+            #[inline]
             fn scale(self, s: Self::Scalar) -> Self {
                 self * s
             }
@@ -76,10 +82,12 @@ macro_rules! scalar {
         impl Coords for $t {
             const DIM: usize = 1;
 
+            #[inline]
             fn from_fn(mut f: impl FnMut(usize) -> Self::Scalar) -> Self {
                 f(0)
             }
 
+            #[inline]
             fn coeff(&self, i: usize) -> Self::Scalar {
                 assert!(i == 0, "coefficient index {i} is out of range: a scalar only has index 0");
                 *self
@@ -164,26 +172,32 @@ macro_rules! real {
         impl Real for $t {
             const PI: Self = core::$t::consts::PI;
 
+            #[inline]
             fn sqrt(self) -> Self {
                 $t::sqrt(self)
             }
 
+            #[inline]
             fn exp(self) -> Self {
                 $t::exp(self)
             }
 
+            #[inline]
             fn ln(self) -> Self {
                 $t::ln(self)
             }
 
+            #[inline]
             fn sin(self) -> Self {
                 $t::sin(self)
             }
 
+            #[inline]
             fn cos(self) -> Self {
                 $t::cos(self)
             }
 
+            #[inline]
             fn atan2(self, x: Self) -> Self {
                 $t::atan2(self, x)
             }
@@ -198,26 +212,32 @@ real!(f32, f64);
 impl Real for f32 {
     const PI: Self = core::f32::consts::PI;
 
+    #[inline]
     fn sqrt(self) -> Self {
         libm::sqrtf(self)
     }
 
+    #[inline]
     fn exp(self) -> Self {
         libm::expf(self)
     }
 
+    #[inline]
     fn ln(self) -> Self {
         libm::logf(self)
     }
 
+    #[inline]
     fn sin(self) -> Self {
         libm::sinf(self)
     }
 
+    #[inline]
     fn cos(self) -> Self {
         libm::cosf(self)
     }
 
+    #[inline]
     fn atan2(self, x: Self) -> Self {
         libm::atan2f(self, x)
     }
@@ -227,26 +247,32 @@ impl Real for f32 {
 impl Real for f64 {
     const PI: Self = core::f64::consts::PI;
 
+    #[inline]
     fn sqrt(self) -> Self {
         libm::sqrt(self)
     }
 
+    #[inline]
     fn exp(self) -> Self {
         libm::exp(self)
     }
 
+    #[inline]
     fn ln(self) -> Self {
         libm::log(self)
     }
 
+    #[inline]
     fn sin(self) -> Self {
         libm::sin(self)
     }
 
+    #[inline]
     fn cos(self) -> Self {
         libm::cos(self)
     }
 
+    #[inline]
     fn atan2(self, x: Self) -> Self {
         libm::atan2(self, x)
     }

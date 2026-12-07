@@ -48,17 +48,20 @@ where
 }
 
 impl<'id, A> Span<'id, A> {
+    #[inline]
     fn wrap(value: A) -> Self {
         Span { value, brand: PhantomData }
     }
 
     /// The plain value, leaving the scope.
+    #[inline]
     pub fn get(self) -> A {
         self.value
     }
 }
 
 impl<A: Copy> Clone for Span<'_, A> {
+    #[inline]
     fn clone(&self) -> Self {
         *self
     }
@@ -67,12 +70,14 @@ impl<A: Copy> Clone for Span<'_, A> {
 impl<A: Copy> Copy for Span<'_, A> {}
 
 impl<A: PartialEq> PartialEq for Span<'_, A> {
+    #[inline]
     fn eq(&self, other: &Self) -> bool {
         self.value == other.value
     }
 }
 
 impl<A: fmt::Debug> fmt::Debug for Span<'_, A> {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_tuple("Span").field(&self.value).finish()
     }
@@ -81,6 +86,7 @@ impl<A: fmt::Debug> fmt::Debug for Span<'_, A> {
 impl<'id, A: Alternative> Add for Span<'id, A> {
     type Output = Self;
 
+    #[inline]
     fn add(self, rhs: Self) -> Self {
         Span::wrap(self.value + rhs.value)
     }
@@ -89,6 +95,7 @@ impl<'id, A: Alternative> Add for Span<'id, A> {
 impl<'id, A: Alternative> Sub for Span<'id, A> {
     type Output = Self;
 
+    #[inline]
     fn sub(self, rhs: Self) -> Self {
         Span::wrap(self.value - rhs.value)
     }
@@ -97,6 +104,7 @@ impl<'id, A: Alternative> Sub for Span<'id, A> {
 impl<'id, A: Alternative> Neg for Span<'id, A> {
     type Output = Self;
 
+    #[inline]
     fn neg(self) -> Self {
         Span::wrap(-self.value)
     }
@@ -105,6 +113,7 @@ impl<'id, A: Alternative> Neg for Span<'id, A> {
 impl<'id, A: Alternative> Mul for Span<'id, A> {
     type Output = Self;
 
+    #[inline]
     fn mul(self, rhs: Self) -> Self {
         Span::wrap(self.value * rhs.value)
     }
