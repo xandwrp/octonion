@@ -231,3 +231,16 @@ fn layout_is_a_flat_array() {
     assert_eq!(core::mem::size_of::<Octonion<f32>>(), core::mem::size_of::<[f32; 8]>());
     assert_eq!(core::mem::align_of::<Octonion<f64>>(), core::mem::align_of::<f64>());
 }
+
+#[test]
+fn default_is_the_identity() {
+    assert_eq!(Octonion::<i64>::default(), Octonion::one());
+    assert_eq!(SplitQuaternion::<f64>::default(), SplitQuaternion::one());
+    #[derive(Default)]
+    struct Transform {
+        rot: Quaternion<f32>,
+    }
+    let v = Quaternion::<f32>::from([0.0, 1.0, 2.0, 3.0]);
+    let t = Transform::default();
+    assert_eq!(t.rot * v * t.rot.conj(), v);
+}

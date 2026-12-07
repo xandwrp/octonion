@@ -53,9 +53,20 @@ impl Sign for Plus {
 /// [`Sedenion`](crate::Sedenion) and their split versions rather than by name.
 ///
 /// `#[repr(C)]`, so `Octonion<f32>` has exactly the layout of `[f32; 8]`, in
-/// the coordinate order of [`Coords`]. Build one from halves with
-/// [`CD::new`], and take one apart with `let CD(a, b, ..) = x`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+/// the coordinate order of [`Coords`]. With the `bytemuck` feature it is
+/// `Pod`, so `bytemuck::cast_slice` turns `&[Octonion<f32>]` into `&[f32]`
+/// and back without copying. Build one from halves with [`CD::new`], and
+/// take one apart with `let CD(a, b, ..) = x`.
+///
+/// `Default` is the multiplicative identity `1`, not zero, so a
+/// `#[derive(Default)]` struct holding a rotation quaternion starts as the
+/// identity rotation. Use [`Algebra::zero`] for zero.
+///
+/// ```
+/// use octonion::*;
+/// assert_eq!(Quaternion::<f32>::default(), Quaternion::one());
+/// ```
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(C)]
 pub struct CD<T, S = Minus>(pub T, pub T, PhantomData<S>);
 
@@ -71,6 +82,13 @@ impl<T, S> CD<T, S> {
     /// ```
     pub const fn new(a: T, b: T) -> Self {
         CD(a, b, PhantomData)
+    }
+}
+
+impl<T: Coords, S: Sign> Default for CD<T, S> {
+    #[inline]
+    fn default() -> Self {
+        Self::one()
     }
 }
 
