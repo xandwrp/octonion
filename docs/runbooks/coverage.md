@@ -32,7 +32,7 @@ Both feature runs matter. Under `libm` the `Real` impls in `scalar.rs` are a dif
 As of 0.2.0: 97.2% of lines, 94.2% of regions. What's left is expected:
 
 - `e8.rs` `code()`: a `const fn` evaluated at compile time, so it never runs in a test binary.
-- `bracket.rs`: `unreachable!()` in `unrank`; `size_hint`'s overflow arm; `item`'s `Empty` arm and `atom`'s `TooMany` (top-level `parse` rejects empty input first, and the 63-group cap bounds leaves at 64).
+- `bracket.rs`: the `unreachable!()`s in `unrank`, `item` (top-level `parse` rejects empty input, and `group` peeks before every `item`) and `atom` (63 groups at most, and a tree whose nodes have at most two children has at most one more leaf than nodes, so at most 64 leaves); `size_hint`'s overflow arm.
 - `algebra.rs` default `im` and `scalar.rs` default `Field::rescale`: every in-crate type overrides them.
 - `^0` on `?` after `fmt::Write` calls: the error arm only fires when the writer fails.
 

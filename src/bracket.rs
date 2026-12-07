@@ -313,7 +313,7 @@ impl Parser<'_> {
 
     fn item(&mut self) -> Result<usize, BracketError> {
         match self.peek() {
-            None => Err(BracketError::Empty),
+            None => unreachable!(),
             Some(b')') => Err(BracketError::UnexpectedClose { at: self.at }),
             Some(b'(') => self.group(),
             Some(_) => self.atom(),
@@ -326,7 +326,7 @@ impl Parser<'_> {
         }
         self.leaves += 1;
         if self.leaves > MAX_OPERANDS {
-            return Err(BracketError::TooMany);
+            unreachable!();
         }
         Ok(1)
     }
