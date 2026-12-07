@@ -10,7 +10,7 @@ repository = "https://github.com/xander/octonion"
 license = "MIT"
 keywords = ["octonion", "algebra", "math", "quaternion", "no_std"]
 categories = ["mathematics", "no-std", "science"]
-publish = true
+publish = false
 
 [package.metadata.docs.rs]
 all-features = true
